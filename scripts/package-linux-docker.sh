@@ -16,8 +16,8 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
-TMP_ARCHIVE="$(mktemp /tmp/metrika_src.XXXXXX.tar)"
-trap 'rm -f "$TMP_ARCHIVE"' EXIT
+TMP_ARCHIVE="$(mktemp -d /tmp/metrika_src.XXXXXX)/src.tar"
+trap 'rm -rf "$(dirname "$TMP_ARCHIVE")"' EXIT
 (cd "$ROOT" && git archive --format=tar HEAD -o "$TMP_ARCHIVE")
 
 echo "==> Running ubuntu:22.04 (linux/amd64) build container..."
