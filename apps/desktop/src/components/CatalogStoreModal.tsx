@@ -86,7 +86,7 @@ export const CatalogStoreModal: React.FC<Props> = ({
     setLoading(true);
     try {
       const [cat, lics] = await Promise.all([
-        invoke<StoreCatalogResponse>('store_fetch_catalog'),
+        invoke<StoreCatalogResponse>('store_fetch_catalog', { lang }),
         invoke<OpenCatalogLicense[]>('open_catalog_list_licenses'),
       ]);
       setCatalog(cat);
@@ -96,7 +96,7 @@ export const CatalogStoreModal: React.FC<Props> = ({
     } finally {
       setLoading(false);
     }
-  }, [onNotify]);
+  }, [lang, onNotify]);
 
   useEffect(() => {
     if (open) {
@@ -273,6 +273,7 @@ export const CatalogStoreModal: React.FC<Props> = ({
         email: restoreEmail.trim() || null,
         licenseKey: restoreKey.trim() || null,
         code: restoreStep === 'code_sent' ? restoreCode.trim() || null : null,
+        lang,
       });
       if (res.step === 'code_sent') {
         setRestoreStep('code_sent');
@@ -300,7 +301,7 @@ export const CatalogStoreModal: React.FC<Props> = ({
 
   const handleOpenBillingPortal = async (licenseKey: string) => {
     try {
-      await invoke<string>('store_open_billing_portal', { licenseKey });
+      await invoke<string>('store_open_billing_portal', { licenseKey, lang });
       onNotify(tr('Portale fatturazione Stripe aperto nel browser.'));
     } catch (err) {
       onNotify(trErr(err), true);

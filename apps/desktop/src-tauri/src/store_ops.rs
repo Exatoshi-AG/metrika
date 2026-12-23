@@ -224,14 +224,24 @@ pub struct StoreRestoreResponse {
     pub sandbox_code_hint: Option<String>,
 }
 
+fn normalize_store_lang(lang: Option<String>) -> &'static str {
+    match lang.as_deref().map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+        Some("de") => "de",
+        Some("fr") => "fr",
+        Some("en") => "en",
+        _ => "it",
+    }
+}
+
 #[tauri::command]
-pub fn store_fetch_catalog() -> Result<StoreCatalogResponse, String> {
+pub fn store_fetch_catalog(lang: Option<String>) -> Result<StoreCatalogResponse, String> {
     let base = store_base_url();
     let db = open_db()?;
     let installed_packs = db.list_open_catalog_packs().unwrap_or_default();
     let local_licenses = db.list_open_catalog_licenses().unwrap_or_default();
 
-    let url = format!("{base}/api/store/catalog");
+    let clean_lang = normalize_store_lang(lang);
+    let url = format!("{base}/api/store/catalog?lang={clean_lang}");
     let resp = http_agent().get(&url).call();
 
     match resp {
@@ -549,15 +559,18 @@ pub fn store_restore_purchases(
     email: Option<String>,
     license_key: Option<String>,
     code: Option<String>,
+    lang: Option<String>,
 ) -> Result<StoreRestoreResponse, String> {
     let base = store_base_url();
     let url = format!("{base}/api/store/restore");
+    let clean_lang = normalize_store_lang(lang);
     let resp = http_agent()
         .post(&url)
         .send_json(serde_json::json!({
             "email": email.unwrap_or_default(),
             "license_key": license_key.unwrap_or_default(),
             "code": code.unwrap_or_default(),
+            "lang": clean_lang,
         }))
         .map_err(|e| format!("Errore ripristino acquisti: {e}"))?;
     let v: serde_json::Value = resp
@@ -625,12 +638,16 @@ pub fn store_restore_purchases(
 }
 
 #[tauri::command]
-pub fn store_open_billing_portal(license_key: String) -> Result<String, String> {
+pub fn store_open_billing_portal(license_key: String, lang: Option<String>) -> Result<String, String> {
     let base = store_base_url();
     let url = format!("{base}/api/store/billing-portal");
+    let clean_lang = normalize_store_lang(lang);
     let resp = http_agent()
         .post(&url)
-        .send_json(serde_json::json!({ "license_key": license_key.trim() }))
+        .send_json(serde_json::json!({
+            "license_key": license_key.trim(),
+            "lang": clean_lang,
+        }))
         .map_err(|e| format!("Portale fatturazione non disponibile: {e}"))?;
     let v: serde_json::Value = resp
         .into_json()
