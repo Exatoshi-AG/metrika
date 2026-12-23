@@ -353,6 +353,102 @@ CREATE TABLE IF NOT EXISTS pdf_takeoff_measurements (
     unit TEXT NOT NULL DEFAULT 'm',
     formula TEXT NOT NULL DEFAULT ''
 );
+
+-- ==================== OPEN CATALOG CH & STORE PACKS (SCHEMA V3) ====================
+-- Completely separate from CRB/NPK (`cpn_*`) tables so proprietary Exatoshi AG packs,
+-- Open Data (CC-BY), and Sponsored Manufacturer Catalogs coexist cleanly with CRB.
+
+CREATE TABLE IF NOT EXISTS open_catalog_packs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    version TEXT NOT NULL,
+    publisher TEXT NOT NULL DEFAULT 'Exatoshi AG',
+    license TEXT NOT NULL DEFAULT 'Commercial — Exatoshi AG',
+    source_type TEXT NOT NULL DEFAULT 'exatoshi_original',
+    region TEXT NOT NULL DEFAULT 'CH',
+    currency TEXT NOT NULL DEFAULT 'CHF',
+    languages_json TEXT NOT NULL DEFAULT '["it","de","fr","en"]',
+    is_sponsored INTEGER NOT NULL DEFAULT 0,
+    is_paid INTEGER NOT NULL DEFAULT 0,
+    attribution_text TEXT NOT NULL DEFAULT '',
+    item_count INTEGER NOT NULL DEFAULT 0,
+    signature_verified INTEGER NOT NULL DEFAULT 0,
+    sha256 TEXT NOT NULL DEFAULT '',
+    installed_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS open_catalog_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pack_id INTEGER NOT NULL REFERENCES open_catalog_packs(id) ON DELETE CASCADE,
+    pack_slug TEXT NOT NULL,
+    mtk_code TEXT NOT NULL,
+    trade_group TEXT NOT NULL,
+    sub_group TEXT NOT NULL DEFAULT '',
+    bkp_code TEXT,
+    unit TEXT NOT NULL DEFAULT 'pz',
+    title_it TEXT NOT NULL,
+    title_de TEXT NOT NULL DEFAULT '',
+    title_fr TEXT NOT NULL DEFAULT '',
+    title_en TEXT NOT NULL DEFAULT '',
+    description_it TEXT NOT NULL DEFAULT '',
+    description_de TEXT NOT NULL DEFAULT '',
+    description_fr TEXT NOT NULL DEFAULT '',
+    description_en TEXT NOT NULL DEFAULT '',
+    price_min_chf TEXT NOT NULL DEFAULT '0.00',
+    price_median_chf TEXT NOT NULL DEFAULT '0.00',
+    price_max_chf TEXT NOT NULL DEFAULT '0.00',
+    region_factors_json TEXT NOT NULL DEFAULT '{}',
+    labor_hours TEXT NOT NULL DEFAULT '0.000',
+    labor_rate_chf TEXT NOT NULL DEFAULT '0.00',
+    material_cost_chf TEXT NOT NULL DEFAULT '0.00',
+    equipment_cost_chf TEXT NOT NULL DEFAULT '0.00',
+    subcontractor_cost_chf TEXT NOT NULL DEFAULT '0.00',
+    risk_profit_pct TEXT NOT NULL DEFAULT '0.00',
+    manufacturer_name TEXT,
+    sku TEXT,
+    datasheet_url TEXT,
+    quote_url TEXT,
+    source_type TEXT NOT NULL DEFAULT 'exatoshi_original',
+    license TEXT NOT NULL DEFAULT 'Exatoshi Commercial'
+);
+CREATE INDEX IF NOT EXISTS idx_open_catalog_items_pack ON open_catalog_items(pack_id, trade_group, mtk_code);
+CREATE INDEX IF NOT EXISTS idx_open_catalog_items_slug ON open_catalog_items(pack_slug, mtk_code);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS open_catalog_fts USING fts5(
+    mtk_code,
+    trade_group,
+    sub_group,
+    title_it,
+    title_de,
+    title_fr,
+    title_en,
+    description_it,
+    description_de,
+    description_fr,
+    description_en,
+    manufacturer_name,
+    sku,
+    pack_slug UNINDEXED,
+    unit UNINDEXED,
+    item_id UNINDEXED,
+    tokenize = 'unicode61 remove_diacritics 2'
+);
+
+CREATE TABLE IF NOT EXISTS open_catalog_licenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    license_key TEXT NOT NULL UNIQUE,
+    pack_slug TEXT NOT NULL,
+    email TEXT NOT NULL DEFAULT '',
+    plan_type TEXT NOT NULL DEFAULT 'annual',
+    status TEXT NOT NULL DEFAULT 'active',
+    valid_until TEXT,
+    signature_ed25519 TEXT NOT NULL DEFAULT '',
+    activated_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_open_catalog_licenses_slug ON open_catalog_licenses(pack_slug, status);
 "#;
 
 fn ensure_column(conn: &Connection, table: &str, col: &str, col_def: &str) -> Result<()> {
@@ -395,7 +491,7 @@ pub fn init_schema(conn: &Connection) -> Result<()> {
 
     conn.execute("INSERT OR IGNORE INTO company_profile (id) VALUES (1)", [])?;
     conn.execute(
-        "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '2')",
+        "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '3')",
         [],
     )?;
     Ok(())

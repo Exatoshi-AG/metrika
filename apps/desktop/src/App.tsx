@@ -38,6 +38,7 @@ import {
   RotateCcw,
   Ruler,
   Search,
+  ShoppingBag,
   Sliders,
   Sun,
   Trash2,
@@ -79,6 +80,7 @@ import {
   PrintDialogModal,
 } from './components/DocumentDialogs';
 import { SetupCenterModal, type DbPackImportResult } from './components/SetupCenterModal';
+import { CatalogStoreModal } from './components/CatalogStoreModal';
 import {
   AddressesView,
   AgentLogView,
@@ -161,6 +163,8 @@ export function App() {
   const [deleteDocTarget, setDeleteDocTarget] = useState<DocumentSummary | null>(null);
   const [deleteChapterTarget, setDeleteChapterTarget] = useState<{ code: string; name: string; count: number } | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
+  const [storeOpen, setStoreOpen] = useState(false);
+  const [catalogRev, setCatalogRev] = useState(0);
   const [setupInitialTab, setSetupInitialTab] = useState<'start' | 'backup' | 'mcp'>('start');
   const [isFirstRunWizard, setIsFirstRunWizard] = useState(false);
   const firstRunCheckedRef = useRef(false);
@@ -348,7 +352,19 @@ export function App() {
           const first = event.payload.paths?.[0];
           if (!first) return;
           const lower = first.toLowerCase();
-          if (lower.endsWith('.metrikadb') || lower.endsWith('.db') || lower.endsWith('.sqlite') || lower.endsWith('.sqlite3')) {
+          if (lower.endsWith('.metrikacat')) {
+            invoke<{ pack: { name: string }; items_installed: number; signature_verified: boolean }>(
+              'open_catalog_import_local_file',
+              { filePath: first }
+            )
+              .then(async (rep) => {
+                await refreshCore();
+                notify(
+                  tr('Catalogo "{0}" installato ({1} voci · firma {2})', rep.pack.name, rep.items_installed, rep.signature_verified ? tr('Ed25519 verificata') : 'locale')
+                );
+              })
+              .catch((err) => notify(String(err), true));
+          } else if (lower.endsWith('.metrikadb') || lower.endsWith('.db') || lower.endsWith('.sqlite') || lower.endsWith('.sqlite3')) {
             setDroppedFile({ path: first, kind: 'db' });
           } else if (lower.endsWith('.crbx') || lower.endsWith('.e1s') || lower.endsWith('.01s') || lower.endsWith('.d451') || lower.endsWith('.x451')) {
             setDroppedFile({ path: first, kind: 'crbx' });
@@ -356,7 +372,7 @@ export function App() {
             setDroppedGaebPath(first);
             setGaebImportOpen(true);
           } else {
-            notify(tr('Formato non riconosciuto: trascina .metrikadb, .db, .crbx, .e1s o GAEB (.x83/.x84).'), true);
+            notify(tr('Formato non riconosciuto: trascina .metrikacat, .metrikadb, .db, .crbx, .e1s o GAEB (.x83/.x84).'), true);
           }
         }
       })
@@ -997,6 +1013,14 @@ export function App() {
         <div className="context-actions">
           <button
             className="btn btn-sm"
+            style={{ borderColor: 'var(--ok-green)' }}
+            onClick={() => setStoreOpen(true)}
+            title={tr('Metrika Catalog Store — Installa gratis o acquista DB CH con Stripe a 0 friction')}
+          >
+            <ShoppingBag size={12} className="ic-emerald" />{' '}{tr('Store DB')}
+          </button>
+          <button
+            className="btn btn-sm"
             onClick={() => {
               setIsFirstRunWizard(false);
               setSetupInitialTab('start');
@@ -1040,7 +1064,7 @@ export function App() {
         <div className="ribbon-tabs-row">
           <div className="ribbon-tabs">
             <button className="brand-tab" onClick={() => { setModuleTab('workspace'); setRibbonTab('home'); }}>
-              METRIKA 0.3.8
+              METRIKA 0.4.0
             </button>
             <button className={`ribbon-tab ${ribbonTab === 'home' ? 'active' : ''}`} onClick={() => switchRibbon('home')}>
               {tr('Elaborazione')}
@@ -1065,7 +1089,13 @@ export function App() {
             </button>
           </div>
           <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-            {stats ? `${stats.cpn_chapters_installed} ${tr('cap. CPN')} · ${(stats.cpn_positions_indexed / 1000).toFixed(0)}k FTS5` : ''}
+            {stats
+              ? `${stats.cpn_chapters_installed} ${tr('cap. CPN')} · ${(stats.cpn_positions_indexed / 1000).toFixed(0)}k FTS5${
+                  (stats.open_catalog_packs ?? 0) > 0
+                    ? ` · ${stats.open_catalog_packs} OpenCatalog (${stats.open_catalog_items ?? 0})`
+                    : ''
+                }`
+              : ''}
           </span>
         </div>
 
@@ -1246,6 +1276,10 @@ export function App() {
             <>
               <div className="ribbon-group">
                 <div className="ribbon-group-body">
+                  <button className="r-tile" onClick={() => setStoreOpen(true)}>
+                    <ShoppingBag size={20} className="ic-emerald" />
+                    <span>{tr('Store DB')}<br />OpenCatalog</span>
+                  </button>
                   <button className={`r-tile ${moduleTab === 'catalog' ? 'active' : ''}`} onClick={() => setModuleTab('catalog')}>
                     <BookOpen size={20} className="ic-blue" />
                     <span>{tr('Catalogo')}<br />{tr('CPN 2026')}</span>
@@ -1397,7 +1431,7 @@ export function App() {
                 <div className="ribbon-group-body">
                   <button className="r-tile active" onClick={() => setModuleTab('agentLog')}>
                     <History size={20} className="ic-purple" />
-                    <span>{tr('Log Agente')}<br />(56 MCP)</span>
+                    <span>{tr('Log Agente')}<br />(60 MCP)</span>
                   </button>
                   <button className="r-tile" onClick={handleUndo}>
                     <RotateCcw size={20} className="ic-amber" />
@@ -1578,9 +1612,12 @@ export function App() {
                           )}
                           {leftTab === 'cpn' && (
                             <SplitCpnPane
+                              key={`split-${catalogRev}`}
                               documentId={fullDoc.document.id}
+                              lang={lang}
                               onInserted={refreshAll}
                               onClose={() => setLeftTab('tree')}
+                              onOpenStore={() => setStoreOpen(true)}
                               onNotify={notify}
                             />
                           )}
@@ -2082,12 +2119,24 @@ export function App() {
         stats={stats}
         isFirstRun={isFirstRunWizard}
         onClose={() => setSetupOpen(false)}
+        onOpenStore={() => setStoreOpen(true)}
         onOpenCrbWizard={() => setCrbWizardOpen(true)}
         onSeedDemo={handleSeedDemo}
         onDbReplaced={async () => {
           setSelectedProjId(null);
           setSelectedDocId(null);
           setSelectedPosId(null);
+          await refreshCore();
+        }}
+        onNotify={notify}
+      />
+
+      <CatalogStoreModal
+        open={storeOpen}
+        lang={lang}
+        onClose={() => setStoreOpen(false)}
+        onCatalogChanged={async () => {
+          setCatalogRev((r) => r + 1);
           await refreshCore();
         }}
         onNotify={notify}

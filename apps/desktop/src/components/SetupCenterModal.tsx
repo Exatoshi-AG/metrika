@@ -12,6 +12,7 @@ import {
   HardDrive,
   RefreshCw,
   ShieldCheck,
+  ShoppingBag,
   Sparkles,
   Upload,
   X,
@@ -58,6 +59,7 @@ export const SetupCenterModal: React.FC<{
   stats: DbStats | null;
   isFirstRun?: boolean;
   onClose: () => void;
+  onOpenStore?: () => void;
   onOpenCrbWizard: () => void;
   onSeedDemo: () => Promise<void>;
   onDbReplaced: () => Promise<void>;
@@ -68,6 +70,7 @@ export const SetupCenterModal: React.FC<{
   stats,
   isFirstRun = false,
   onClose,
+  onOpenStore,
   onOpenCrbWizard,
   onSeedDemo,
   onDbReplaced,
@@ -135,7 +138,7 @@ export const SetupCenterModal: React.FC<{
     try {
       const st = await invoke<McpSetupStatus>('install_mcp_clients', { targets });
       setMcpStatus(st);
-      onNotify(tr('Server MCP Metrika (52 tool) configurato automaticamente!'));
+      onNotify(tr('Server MCP Metrika (60 tool) configurato automaticamente!'));
     } catch (e) {
       onNotify(trErr(e), true);
     } finally {
@@ -210,6 +213,33 @@ export const SetupCenterModal: React.FC<{
 
           {tab === 'start' && (
             <div className="setup-cards">
+              {onOpenStore && (
+                <div className="setup-option-card" style={{ borderColor: 'var(--ok-green)' }}>
+                  <div className="setup-option-icon" style={{ background: 'var(--ok-bg)' }}>
+                    <ShoppingBag size={20} className="ic-emerald" />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, fontSize: 13 }}>
+                      {tr('0. Store DB Metrika — OpenCatalog CH (Gratis & Pro in 1 clic)')}
+                    </div>
+                    <div style={{ fontSize: 11.8, color: 'var(--text-secondary)', marginTop: 2 }}>
+                      {tr('Installa subito il catalogo svizzero 100% originale Exatoshi AG (IT/DE/FR/EN, fasce prezzi per cantone e Kalkulation automatica 4 elementi) o acquista i pack Pro con Stripe a 0 friction.')}
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => {
+                          onClose();
+                          onOpenStore();
+                        }}
+                      >
+                        <ShoppingBag size={12} />{' '}{tr('Apri Store DB Metrika')}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
               <div className="setup-option-card">
                 <div className="setup-option-icon" style={{ background: 'var(--ic-blue-bg)' }}>
                   <BookOpen size={20} className="ic-blue" />
@@ -372,7 +402,7 @@ export const SetupCenterModal: React.FC<{
           {tab === 'mcp' && (
             <div className="setup-cards">
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-                {tr('Collega con')}{' '}<strong>{tr('1 clic')}</strong>{' '}{tr('il server locale')}{' '}<strong>{tr('Metrika MCP (52 tool JSON-RPC 2.0)')}</strong> {tr('a#mcp')} <strong>{tr('Antigravity, ChatGPT Desktop & Codex, Claude Desktop, Claude Code e Cursor')}</strong>{' '}{tr('per creare offerte, cercare nel CPN 2026 e generare PDF + QR-Bill in autonomia.')}{' '}<em>{tr('(Dopo il collegamento, riavvia ChatGPT/Claude per attivare i 52 tool.)')}</em>
+                {tr('Collega con')}{' '}<strong>{tr('1 clic')}</strong>{' '}{tr('il server locale')}{' '}<strong>{tr('Metrika MCP (60 tool JSON-RPC 2.0)')}</strong> {tr('a#mcp')} <strong>{tr('Antigravity, ChatGPT Desktop & Codex, Claude Desktop, Claude Code e Cursor')}</strong>{' '}{tr('per creare offerte, cercare nel CPN 2026 e generare PDF + QR-Bill in autonomia.')}{' '}<em>{tr('(Dopo il collegamento, riavvia ChatGPT/Claude per attivare i 60 tool.)')}</em>
               </div>
 
               <div className="card card-pad" style={{ background: 'var(--bg-canvas)', fontSize: 11.5 }}>

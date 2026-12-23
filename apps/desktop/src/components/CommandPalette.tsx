@@ -1,10 +1,16 @@
 import { tr, trErr } from '../tr';
 import React, { useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { Plus, Search, X, AlertTriangle } from 'lucide-react';
-import type { AncestorInsertResult, CpnPositionHit } from '../types';
+import { Plus, Search, Sparkles, X, AlertTriangle } from 'lucide-react';
+import type {
+  AncestorInsertResult,
+  CpnPositionHit,
+  OpenCatalogInsertResult,
+  OpenCatalogItem,
+} from '../types';
 import { I18N, type Lang } from '../i18n';
 import { cleanHeadingLabel } from '../utils/crbFormat';
+import { SWISS_26_CANTONS } from '../utils/swissCantons';
 import { CrbDescription } from './CrbDescription';
 
 interface Props {
@@ -25,12 +31,16 @@ export const CommandPalette: React.FC<Props> = ({
   onNotify,
 }) => {
   const t = I18N[lang];
+  const [catalogMode, setCatalogMode] = useState<'cpn' | 'open'>('cpn');
   const [query, setQuery] = useState('');
   const [chapterFilter, setChapterFilter] = useState('');
   const [hits, setHits] = useState<CpnPositionHit[]>([]);
+  const [openHits, setOpenHits] = useState<OpenCatalogItem[]>([]);
   const [elapsedMs, setElapsedMs] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<CpnPositionHit | null>(null);
+  const [selectedOpen, setSelectedOpen] = useState<OpenCatalogItem | null>(null);
+  const [openCanton, setOpenCanton] = useState<string>('');
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -42,34 +52,81 @@ export const CommandPalette: React.FC<Props> = ({
   useEffect(() => {
     if (!open) return;
     const trimmed = query.trim();
-    if (trimmed.length < 2) {
-      setHits([]);
-      setElapsedMs(null);
-      return;
-    }
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      const t0 = performance.now();
-      try {
-        const res = await invoke<CpnPositionHit[]>('search_cpn', {
-          query: trimmed,
-          chapterCode: chapterFilter.trim() || null,
-          lang: null,
-          limit: 40,
-        });
-        setHits(res);
-        setElapsedMs(Math.round((performance.now() - t0) * 10) / 10);
-        if (res.length > 0) setSelected(res[0]);
-      } catch (e) {
-        onNotify(trErr(e), true);
-      } finally {
-        setLoading(false);
+    if (catalogMode === 'cpn') {
+      if (trimmed.length < 2) {
+        setHits([]);
+        setElapsedMs(null);
+        return;
       }
-    }, 90);
-    return () => clearTimeout(timer);
-  }, [query, chapterFilter, open]);
+      const timer = setTimeout(async () => {
+        setLoading(true);
+        const t0 = performance.now();
+        try {
+          const res = await invoke<CpnPositionHit[]>('search_cpn', {
+            query: trimmed,
+            chapterCode: chapterFilter.trim() || null,
+            lang: null,
+            limit: 40,
+          });
+          setHits(res);
+          setElapsedMs(Math.round((performance.now() - t0) * 10) / 10);
+          if (res.length > 0) setSelected(res[0]);
+        } catch (e) {
+          onNotify(String(e), true);
+        } finally {
+          setLoading(false);
+        }
+      }, 90);
+      return () => clearTimeout(timer);
+    } else {
+      const timer = setTimeout(async () => {
+        setLoading(true);
+        const t0 = performance.now();
+        try {
+          const res = await invoke<OpenCatalogItem[]>('open_catalog_search', {
+            query: trimmed || null,
+            packSlug: null,
+            tradeGroup: null,
+            limit: 50,
+          });
+          setOpenHits(res);
+          setElapsedMs(Math.round((performance.now() - t0) * 10) / 10);
+          if (res.length > 0) setSelectedOpen(res[0]);
+        } catch (e) {
+          onNotify(String(e), true);
+        } finally {
+          setLoading(false);
+        }
+      }, 80);
+      return () => clearTimeout(timer);
+    }
+  }, [query, chapterFilter, open, catalogMode]);
 
   if (!open) return null;
+
+  const insertOpenHit = async (item: OpenCatalogItem, tier: 'min' | 'median' | 'max') => {
+    if (!documentId) {
+      onNotify(t.noDocument, true);
+      return;
+    }
+    try {
+      const res = await invoke<OpenCatalogInsertResult>('open_catalog_add_to_document', {
+        documentId,
+        itemId: item.id,
+        lang,
+        priceTier: tier,
+        regionCode: openCanton || null,
+        quantity: '1',
+        customUnitPrice: null,
+      });
+      await onInserted();
+      onNotify(
+        `+${item.mtk_code} (CHF ${res.computed_unit_price}/${item.unit}${openCanton ? ` · ${openCanton}` : ''} · Kalkulation auto)`
+      );
+    } catch (e) {
+      onNotify(String(e), true);
+    }
+  };
 
   const insertHit = async (hit: CpnPositionHit, asReserve: boolean) => {
     if (!documentId) {
@@ -117,14 +174,47 @@ export const CommandPalette: React.FC<Props> = ({
               placeholder={t.searchCpn}
             />
           </div>
-          <input
-            className="input mono"
-            style={{ width: 92, padding: '4px 7px', fontSize: 12 }}
-            value={chapterFilter}
-            onChange={(e) => setChapterFilter(e.target.value)}
-            placeholder={tr('Cap. (241)')}
-            aria-label={tr('Chapter filter')}
-          />
+          <div className="seg-group" style={{ flexShrink: 0 }}>
+            <button
+              type="button"
+              className={`seg-btn ${catalogMode === 'cpn' ? 'active' : ''}`}
+              onClick={() => setCatalogMode('cpn')}
+            >
+              {tr('CPN CRB')}
+            </button>
+            <button
+              type="button"
+              className={`seg-btn ${catalogMode === 'open' ? 'active' : ''}`}
+              onClick={() => setCatalogMode('open')}
+            >
+              <Sparkles size={11} /> OpenCatalog
+            </button>
+          </div>
+          {catalogMode === 'cpn' ? (
+            <input
+              className="input mono"
+              style={{ width: 92, padding: '4px 7px', fontSize: 12 }}
+              value={chapterFilter}
+              onChange={(e) => setChapterFilter(e.target.value)}
+              placeholder={tr('Cap. (241)')}
+              aria-label={tr('Chapter filter')}
+            />
+          ) : (
+            <select
+              className="select mono"
+              style={{ width: 132, padding: '4px 6px', fontSize: 11.5 }}
+              value={openCanton}
+              onChange={(e) => setOpenCanton(e.target.value)}
+              aria-label={tr('Cantone svizzero')}
+            >
+              <option value="">CH (1.00×)</option>
+              {SWISS_26_CANTONS.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code} ({c.factor.toFixed(2)}×)
+                </option>
+              ))}
+            </select>
+          )}
           <button className="btn-icon" onClick={onClose} aria-label={t.close}>
             <X size={16} />
           </button>
@@ -143,15 +233,90 @@ export const CommandPalette: React.FC<Props> = ({
           <span>
             {loading
               ? tr('Ricerca FTS5…')
+              : catalogMode === 'open'
+              ? `${openHits.length} OpenCatalog CH${elapsedMs !== null ? ` · ${elapsedMs} ms` : ''}`
               : hits.length > 0
-              ? `${hits.length} ${tr(hits.length === 1 ? 'risultato' : 'risultati')}${elapsedMs !== null ? ` · ${elapsedMs} ms` : ''}`
+              ? `${hits.length} ${tr(hits.length === 1 ? tr('risultato') : tr('risultati'))}${elapsedMs !== null ? ` · ${elapsedMs} ms` : ''}`
               : tr('Digita almeno 2 caratteri (es. "acciaio B500B", "scavo fosse 5,00", "casserature")')}
           </span>
-          <span className="mono">{tr('FTS5 · CPN/NPK V\'2026')}</span>
+          <span className="mono">
+            {catalogMode === 'open' ? 'FTS5 · OpenCatalog CH (Exatoshi AG)' : tr("FTS5 · CPN/NPK V'2026")}
+          </span>
         </div>
 
         <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1.15fr 1fr', minHeight: 0 }}>
-          <div style={{ overflowY: 'auto', borderRight: '1px solid var(--border-subtle)' }}>
+          {catalogMode === 'open' ? (
+            <>
+              <div style={{ overflowY: 'auto', borderRight: '1px solid var(--border-subtle)' }}>
+                {openHits.map((it) => {
+                  const active = selectedOpen?.id === it.id;
+                  const title =
+                    lang === 'de'
+                      ? it.title_de || it.title_it
+                      : lang === 'fr'
+                      ? it.title_fr || it.title_it
+                      : lang === 'en'
+                      ? it.title_en || it.title_it
+                      : it.title_it;
+                  return (
+                    <button
+                      key={it.id}
+                      onClick={() => setSelectedOpen(it)}
+                      onDoubleClick={() => insertOpenHit(it, 'median')}
+                      className={`list-card ${active ? 'selected' : ''}`}
+                      style={{ borderRadius: 0, borderBottom: '1px solid var(--border-subtle)', padding: '9px 12px' }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                        <span className="mono" style={{ fontWeight: 700, fontSize: 12, color: 'var(--ok-green)' }}>
+                          {it.mtk_code}
+                        </span>
+                        <span className="mono" style={{ fontSize: 11, fontWeight: 700 }}>
+                          CHF {it.price_median_chf} / {it.unit}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--text-primary)', marginTop: 2 }}>{title}</div>
+                    </button>
+                  );
+                })}
+              </div>
+              <div style={{ padding: 14, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {selectedOpen ? (
+                  <>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span className="tag-ok mono">{selectedOpen.mtk_code}</span>
+                      <span className="mono" style={{ fontWeight: 700 }}>
+                        CHF {selectedOpen.price_min_chf} – {selectedOpen.price_median_chf} – {selectedOpen.price_max_chf} / {selectedOpen.unit}
+                      </span>
+                    </div>
+                    <div style={{ fontWeight: 700, fontSize: 13 }}>{selectedOpen.title_it}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                      {selectedOpen.description_it}
+                    </div>
+                    <div className="card card-pad mono" style={{ fontSize: 11, background: 'var(--bg-canvas)' }}>
+                      {tr('Kalkulation 4 elem.:')}{' '}{selectedOpen.labor_hours}h × CHF {selectedOpen.labor_rate_chf}{' '}{tr('· Mat. CHF')}{' '}{selectedOpen.material_cost_chf}{' '}{tr('· Macch. CHF')}{' '}{selectedOpen.equipment_cost_chf}{' '}{tr('· Utile')}{' '}{selectedOpen.risk_profit_pct}%
+                    </div>
+                    <div style={{ marginTop: 'auto', display: 'flex', gap: 6 }}>
+                      <button className="btn btn-sm" disabled={!documentId} onClick={() => insertOpenHit(selectedOpen, 'min')}>
+                        Min ({selectedOpen.price_min_chf})
+                      </button>
+                      <button className="btn btn-primary btn-sm" style={{ flex: 1, justifyContent: 'center' }} disabled={!documentId} onClick={() => insertOpenHit(selectedOpen, 'median')}>
+                        <Plus size={13} />{' '}{tr('Inserisci Mediana (CHF')}{' '}{selectedOpen.price_median_chf})
+                      </button>
+                      <button className="btn btn-sm" disabled={!documentId} onClick={() => insertOpenHit(selectedOpen, 'max')}>
+                        Max ({selectedOpen.price_max_chf})
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div style={{ color: 'var(--text-muted)', marginTop: 24, textAlign: 'center' }}>
+                    {tr('Installa un pack dallo Store DB per cercare voci OpenCatalog CH in IT/DE/FR/EN.')}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div style={{ overflowY: 'auto', borderRight: '1px solid var(--border-subtle)' }}>
             {hits.map((h) => {
               const active = selected?.id === h.id;
               return (
@@ -232,6 +397,8 @@ export const CommandPalette: React.FC<Props> = ({
               </div>
             )}
           </div>
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod setup_ops;
+mod store_ops;
 
 use metrika_core::*;
 use metrika_db::*;
@@ -1333,7 +1334,20 @@ fn main() {
             setup_ops::export_metrika_db_pack,
             setup_ops::import_metrika_db_pack,
             setup_ops::get_mcp_install_status,
-            setup_ops::install_mcp_clients
+            setup_ops::install_mcp_clients,
+            store_ops::store_fetch_catalog,
+            store_ops::store_start_checkout,
+            store_ops::store_poll_and_install,
+            store_ops::store_install_pack,
+            store_ops::store_restore_purchases,
+            store_ops::store_open_billing_portal,
+            store_ops::open_catalog_list_packs,
+            store_ops::open_catalog_list_trade_groups,
+            store_ops::open_catalog_search,
+            store_ops::open_catalog_add_to_document,
+            store_ops::open_catalog_delete_pack,
+            store_ops::open_catalog_import_local_file,
+            store_ops::open_catalog_list_licenses
         ])
         .run(tauri::generate_context!())
         .expect("error while running Metrika desktop application");

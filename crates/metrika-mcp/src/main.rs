@@ -890,6 +890,56 @@ fn tool_definitions() -> Value {
                     "chapter_code": { "type": "string" }
                 }
             }
+        },
+        {
+            "name": "open_catalog_list_packs",
+            "description": "List all installed Metrika OpenCatalog CH / Store / Manufacturer / Open-Data catalog packs (100% separate from CRB/NPK).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "open_catalog_search",
+            "description": "Full-text FTS5 search across installed Metrika OpenCatalog CH packs (IT/DE/FR/EN, indicative CH min/median/max prices, 4-element Kalkulation breakdown, manufacturer SKU).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": { "type": "string" },
+                    "pack_slug": { "type": "string" },
+                    "trade_group": { "type": "string" },
+                    "limit": { "type": "integer", "default": 30 }
+                }
+            }
+        },
+        {
+            "name": "open_catalog_add_item",
+            "description": "Insert a Metrika OpenCatalog item into a document with localized IT/DE/FR/EN text, Swiss regional price factor (TI/ZH/GE/VD/BE/BS/GR/LU), min/median/max tier, and automatic 4-element Kalkulation.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["document_id", "item_id"],
+                "properties": {
+                    "document_id": { "type": "integer" },
+                    "item_id": { "type": "integer" },
+                    "lang": { "type": "string", "default": "it" },
+                    "price_tier": { "type": "string", "enum": ["min", "median", "max", "zero", "kalk"], "default": "median" },
+                    "region_code": { "type": "string", "description": "Optional Swiss canton code e.g. TI, ZH, GE, VD, BE" },
+                    "quantity": { "type": "string", "default": "0" },
+                    "custom_unit_price": { "type": "string" }
+                }
+            }
+        },
+        {
+            "name": "open_catalog_install_file",
+            "description": "Install or update a signed .metrikacat catalog pack from a local file into SQLite FTS5.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["file_path"],
+                "properties": {
+                    "file_path": { "type": "string" },
+                    "require_official_signature": { "type": "boolean", "default": false }
+                }
+            }
         }
     ])
 }
@@ -1526,6 +1576,39 @@ fn dispatch_tool(db: &mut MetrikaDb, db_path_str: &str, name: &str, args: &Value
             let did = args.get("document_id").and_then(|v| v.as_i64()).ok_or_else(|| anyhow!("missing document_id"))?;
             let ch = args.get("chapter_code").and_then(|v| v.as_str()).ok_or_else(|| anyhow!("missing chapter_code"))?;
             Ok(serde_json::to_value(db.delete_document_chapter("mcp", did, ch)?)?)
+        }
+        "open_catalog_list_packs" => Ok(serde_json::to_value(db.list_open_catalog_packs()?)?),
+        "open_catalog_search" => {
+            let q = args.get("query").and_then(|v| v.as_str());
+            let slug = args.get("pack_slug").and_then(|v| v.as_str());
+            let tg = args.get("trade_group").and_then(|v| v.as_str());
+            let limit = args.get("limit").and_then(|v| v.as_i64()).unwrap_or(30);
+            let hits = db.search_open_catalog(q, slug, tg, limit)?;
+            Ok(json!({ "count": hits.len(), "items": hits }))
+        }
+        "open_catalog_add_item" => {
+            let did = args.get("document_id").and_then(|v| v.as_i64()).ok_or_else(|| anyhow!("missing document_id"))?;
+            let iid = args.get("item_id").and_then(|v| v.as_i64()).ok_or_else(|| anyhow!("missing item_id"))?;
+            let lang = args.get("lang").and_then(|v| v.as_str()).unwrap_or("it");
+            let tier = args.get("price_tier").and_then(|v| v.as_str()).unwrap_or("median");
+            let region = args.get("region_code").and_then(|v| v.as_str());
+            let qty = args
+                .get("quantity")
+                .and_then(|v| v.as_str().map(|s| s.to_string()).or_else(|| v.as_f64().map(|f| f.to_string())))
+                .and_then(|s| Decimal::from_str(s.trim()).ok())
+                .unwrap_or(Decimal::ZERO);
+            let custom_up = args
+                .get("custom_unit_price")
+                .and_then(|v| v.as_str().map(|s| s.to_string()).or_else(|| v.as_f64().map(|f| f.to_string())))
+                .and_then(|s| Decimal::from_str(s.trim()).ok());
+            Ok(serde_json::to_value(db.add_open_catalog_item_to_document(
+                "mcp", did, iid, lang, tier, region, qty, custom_up,
+            )?)?)
+        }
+        "open_catalog_install_file" => {
+            let fp = args.get("file_path").and_then(|v| v.as_str()).ok_or_else(|| anyhow!("missing file_path"))?;
+            let req_sig = args.get("require_official_signature").and_then(|v| v.as_bool()).unwrap_or(false);
+            Ok(serde_json::to_value(db.install_metrikacat_file("mcp", &PathBuf::from(fp), req_sig)?)?)
         }
         other => Err(anyhow!("Unknown tool: {other}")),
     }

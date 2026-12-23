@@ -10,6 +10,8 @@ export interface DbStats {
   document_positions: number;
   addresses: number;
   command_log_entries: number;
+  open_catalog_packs?: number;
+  open_catalog_items?: number;
 }
 
 export interface CompanyProfile {
@@ -407,4 +409,159 @@ export function formatChf(raw: string | number | undefined | null, decimals = 2)
   const [intPart, fracPart] = fixed.split('.');
   const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, "'");
   return `${neg ? '-' : ''}${grouped}${fracPart !== undefined ? '.' + fracPart : ''}`;
+}
+
+export interface OpenCatalogPack {
+  id: number;
+  slug: string;
+  name: string;
+  version: string;
+  publisher: string;
+  license: string;
+  source_type: string;
+  region: string;
+  currency: string;
+  languages: string[];
+  is_sponsored: boolean;
+  is_paid: boolean;
+  attribution_text: string;
+  item_count: number;
+  signature_verified: boolean;
+  sha256: string;
+  installed_at: string;
+  updated_at: string;
+}
+
+export interface OpenCatalogItem {
+  id: number;
+  pack_id: number;
+  pack_slug: string;
+  mtk_code: string;
+  trade_group: string;
+  sub_group: string;
+  bkp_code?: string | null;
+  unit: string;
+  title_it: string;
+  title_de: string;
+  title_fr: string;
+  title_en: string;
+  description_it: string;
+  description_de: string;
+  description_fr: string;
+  description_en: string;
+  price_min_chf: string;
+  price_median_chf: string;
+  price_max_chf: string;
+  region_factors: Record<string, number>;
+  labor_hours: string;
+  labor_rate_chf: string;
+  material_cost_chf: string;
+  equipment_cost_chf: string;
+  subcontractor_cost_chf: string;
+  risk_profit_pct: string;
+  manufacturer_name?: string | null;
+  sku?: string | null;
+  datasheet_url?: string | null;
+  quote_url?: string | null;
+  source_type: string;
+  license: string;
+}
+
+export interface OpenCatalogTradeGroup {
+  trade_group: string;
+  item_count: number;
+}
+
+export interface OpenCatalogLicense {
+  id: number;
+  license_key: string;
+  pack_slug: string;
+  email: string;
+  plan_type: string;
+  status: string;
+  valid_until?: string | null;
+  signature_ed25519: string;
+  activated_at: string;
+  updated_at: string;
+}
+
+export interface OpenCatalogInstallReport {
+  pack: OpenCatalogPack;
+  items_installed: number;
+  signature_verified: boolean;
+  sha256: string;
+  elapsed_ms: number;
+}
+
+export interface OpenCatalogInsertResult {
+  position: DocumentPosition;
+  kalkulation_saved: boolean;
+  chapter_code: string;
+  computed_unit_price: string;
+}
+
+export interface StorePackListing {
+  slug: string;
+  name: string;
+  tagline: string;
+  description: string;
+  version: string;
+  tier: string;
+  billing_interval: string;
+  price_chf_cents: number;
+  vat_included: boolean;
+  currency: string;
+  languages: string[];
+  item_count: number;
+  region: string;
+  publisher: string;
+  license_name: string;
+  sha256: string;
+  badge: string;
+  download_url?: string | null;
+  installed_version?: string | null;
+  installed_items: number;
+  update_available: boolean;
+  licensed: boolean;
+  license_key?: string | null;
+  license_valid_until?: string | null;
+}
+
+export interface StoreCatalogResponse {
+  ok: boolean;
+  mode: string;
+  store_url: string;
+  vat_rate_pct: number;
+  currency: string;
+  packs: StorePackListing[];
+  offline_fallback: boolean;
+}
+
+export interface StoreCheckoutResponse {
+  ok: boolean;
+  mode: string;
+  free: boolean;
+  installed: boolean;
+  order_token?: string | null;
+  checkout_url?: string | null;
+  install_report?: OpenCatalogInstallReport | null;
+}
+
+export interface StoreOrderPollResponse {
+  ok: boolean;
+  status: string;
+  mode: string;
+  pack_slug?: string | null;
+  license_key?: string | null;
+  valid_until?: string | null;
+  install_report?: OpenCatalogInstallReport | null;
+}
+
+export interface StoreRestoreResponse {
+  ok: boolean;
+  step: string;
+  message: string;
+  installed_packs: OpenCatalogInstallReport[];
+  licenses_restored: number;
+  sandbox_code_hint?: string | null;
 }

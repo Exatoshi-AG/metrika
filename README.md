@@ -3,13 +3,13 @@
 # METRIKA
 
 ### The Next-Generation Open-Core Swiss Construction Administration & Tendering Suite
-**Native Rust · SQLite FTS5 (`< 5 ms`) · Typst PDF + SIX Swiss QR-Bill · 2D PDF Takeoff · 56-Tool AI MCP Server**
+**Native Rust · SQLite FTS5 (`< 5 ms`) · Typst PDF + SIX Swiss QR-Bill · 2D PDF Takeoff · 60-Tool AI MCP Server**
 
-[![Version](https://img.shields.io/badge/version-0.3.8-1d4ed8?style=flat-square)](https://github.com/Exatoshi-AG/metrika/releases)
+[![Version](https://img.shields.io/badge/version-0.4.0-1d4ed8?style=flat-square)](https://github.com/Exatoshi-AG/metrika/releases)
 [![Platforms](https://img.shields.io/badge/macOS-Apple%20Silicon%20%2B%20Intel%20(11%2B)-0f172a?style=flat-square)](#install-in-60-seconds-zero-friction)
 [![Cross-Platform](https://img.shields.io/badge/Windows%20%7C%20Linux-Tauri%20v2%20%2B%20Rust-059669?style=flat-square)](#build-from-source-developers)
 [![Standards](https://img.shields.io/badge/Swiss%20Standards-SIA%20451%20%C2%B7%20IfA18%20%C2%B7%20CRB%20CPN%20%C2%B7%20SIX%20QR--Bill%20%C2%B7%20GAEB-c81e1e?style=flat-square)](#swiss-standards--exchange)
-[![AI Ready](https://img.shields.io/badge/AI%20Native-56%20MCP%20Tools%20(ChatGPT%20%C2%B7%20Claude%20%C2%B7%20Antigravity%20%C2%B7%20Cursor)-7c3aed?style=flat-square)](#ai-agents-in-1-click-56-mcp-tools)
+[![AI Ready](https://img.shields.io/badge/AI%20Native-60%20MCP%20Tools%20(ChatGPT%20%C2%B7%20Claude%20%C2%B7%20Antigravity%20%C2%B7%20Cursor)-7c3aed?style=flat-square)](#ai-agents-in-1-click-60-mcp-tools)
 [![License](https://img.shields.io/badge/License-AGPL--3.0%20%2B%20Exatoshi%20Commercial-d97706?style=flat-square)](COMMERCIAL_LICENSE.md)
 
 **Italiano · Deutsch · Français · English** · Built in Switzerland by **[Exatoshi AG](https://exatoshi.com)**
@@ -22,7 +22,7 @@
 
 Metrika is a desktop suite for Swiss architects, civil engineers, site managers and contractors: estimates, offers, progress claims, daywork and invoices, with SIA 451, IfA18, GAEB and SIX QR-bills.
 
-It is written in **Rust, SQLite, Tauri v2, React 19 and Typst**, runs natively on macOS and Linux, measures 2D PDF plans offline and includes a 56-tool MCP server, so AI agents can work on an offer while every change stays logged and undoable.
+It is written in **Rust, SQLite, Tauri v2, React 19 and Typst**, runs natively on macOS and Linux, measures 2D PDF plans offline and includes a 60-tool MCP server, so AI agents can work on an offer while every change stays logged and undoable.
 
 > **Local-first, offline, open-core.** Your data stays in a SQLite database on your computer. You buy official CRB/NPK/CAN catalogues directly from **[webshop.crb.ch](https://webshop.crb.ch/)** and import them.
 
@@ -36,10 +36,10 @@ No terminal. No manual file paths.
 
 | Platform | Recommended Installer | What It Does |
 |---|---|---|
-| **macOS · Apple Silicon (M1 / M2 / M3 / M4+)** | `Metrika_0.3.8_aarch64.pkg` *(or `.dmg`)* | Double-click → *Continue → Install*. Installs `/Applications/Metrika.app` with bundled **Typst PDF engine**, **CLI**, and **56-tool MCP server** (~29 MB). |
-| **macOS · Intel Mac (macOS 11 Big Sur+)** | `Metrika_0.3.8_x86_64.pkg` *(or `.dmg`)* | Native `x86_64` build with bundled Intel **Typst 0.15.1** and **MCP server** (~32 MB). |
-| **Linux · Debian / Ubuntu / Mint (`x86_64`)** | `Metrika_0.3.8_amd64.deb` (~35 MB) | `sudo apt install ./Metrika_0.3.8_amd64.deb` — installs `metrika-desktop`, `typst`, `metrika-mcp`, `metrika` CLI & desktop launcher. |
-| **Linux · Universal (`x86_64`)** | `Metrika_0.3.8_amd64.AppImage` (~106 MB) | `chmod +x Metrika_0.3.8_amd64.AppImage && ./Metrika_0.3.8_amd64.AppImage` — zero-install portable binary for any distro. |
+| **macOS · Apple Silicon (M1 / M2 / M3 / M4+)** | `Metrika_0.4.0_aarch64.pkg` *(or `.dmg`)* | Double-click → *Continue → Install*. Installs `/Applications/Metrika.app` with bundled **Typst PDF engine**, **CLI**, and **60-tool MCP server** (~29 MB). |
+| **macOS · Intel Mac (macOS 11 Big Sur+)** | `Metrika_0.4.0_x86_64.pkg` *(or `.dmg`)* | Native `x86_64` build with bundled Intel **Typst 0.15.1** and **MCP server** (~32 MB). |
+| **Linux · Debian / Ubuntu / Mint (`x86_64`)** | `Metrika_0.4.0_amd64.deb` (~35 MB) | `sudo apt install ./Metrika_0.4.0_amd64.deb` — installs `metrika-desktop`, `typst`, `metrika-mcp`, `metrika` CLI & desktop launcher. |
+| **Linux · Universal (`x86_64`)** | `Metrika_0.4.0_amd64.AppImage` (~106 MB) | `chmod +x Metrika_0.4.0_amd64.AppImage && ./Metrika_0.4.0_amd64.AppImage` — zero-install portable binary for any distro. |
 | **Windows (`x64`)** | Built by `.github/workflows/windows.yml` | Native `.msi` and NSIS `.exe` installers with `icon.ico` & bundled `typst.exe`. |
 
 > **macOS First-Launch Note (until Apple Developer Notarization is active):** If macOS says the app is from an unidentified developer, **Right-Click → Open** (or *System Settings → Privacy & Security → Open Anyway*) once.
@@ -67,11 +67,11 @@ Click **`Setup & DB → AI agents & MCP`** inside Metrika and click **Connect in
 - **Claude Code CLI** (`~/.claude.json`)
 - **Cursor** (`~/.cursor/mcp.json`)
 
-Restart ChatGPT / Claude once, type `/mcp` — all **56 Metrika tools** are live and ready to draft tenders, compute measurements, convert `OF → CO → SI → FF`, and export SIX QR-Bill PDFs autonomously.
+Restart ChatGPT / Claude once, type `/mcp` — all **60 Metrika tools** are live and ready to draft tenders, compute measurements, convert `OF → CO → SI → FF`, and export SIX QR-Bill PDFs autonomously.
 
 ---
 
-## Complete Feature Set (v0.3.8)
+## Complete Feature Set (v0.4.0)
 
 ### 1. Modern Workspace
 - **Top Quick-Context Bar + 7-Tab Multi-Color Ribbon:** `Elaborazione` · `Esecuzione & 2D` · `Cataloghi CPN` · `Controllo Costi` · `Anagrafiche` · `Stampe & Scambio` · `Log Agente`.
@@ -110,7 +110,7 @@ Restart ChatGPT / Claude once, type `/mcp` — all **56 Metrika tools** are live
 
 ---
 
-## AI Agents in 1 Click (56 MCP Tools)
+## AI Agents in 1 Click (60 MCP Tools)
 
 Metrika ships with a native, zero-dependency **`metrika-mcp`** server (JSON-RPC 2.0 over `stdio`) embedded right inside `Metrika.app/Contents/MacOS/metrika-mcp`.
 
@@ -130,7 +130,7 @@ Example prompts you can run straight from **ChatGPT Desktop, Claude Desktop, Ant
 flowchart LR
     UI["Desktop App (Tauri v2 + React 19 + PDF.js)"] --> CORE
     CLI["Headless CLI (metrika)"] --> CORE
-    MCP["AI MCP Server (56 JSON-RPC 2.0 Tools)"] --> CORE
+    MCP["AI MCP Server (60 JSON-RPC 2.0 Tools)"] --> CORE
     CORE["metrika-core (rust_decimal · SIA 451 · Formulas · Kalkulation)"] --> DB["metrika-db (Local SQLite WAL + FTS5)"]
     CORE --> IO["metrika-io (Typst PDF · SIX QR-Bill · CRBX · GAEB · Banana/Abacus/Bexio · DOCX/XLSX)"]
 ```
@@ -142,7 +142,7 @@ metrika/
 │   ├── metrika-db/     # SQLite WAL + FTS5 schema V2, hierarchical CPN, lifecycle conversions, Situations, Regie, 2D Takeoff, Undo
 │   ├── metrika-io/     # Typst PDF + SIX Swiss QR-Bill v2.3, SIA 451 / IfA18 CRBX, GAEB DA XML, Banana/Abacus/Bexio, DOCX, XLSX
 │   ├── metrika-cli/    # Headless CLI (`metrika`)
-│   └── metrika-mcp/    # JSON-RPC 2.0 MCP Server (56 tools for ChatGPT, Claude, Antigravity, Cursor)
+│   └── metrika-mcp/    # JSON-RPC 2.0 MCP Server (60 tools for ChatGPT, Claude, Antigravity, Cursor)
 ├── apps/
 │   └── desktop/        # Native Tauri v2 + React 19 + TypeScript desktop app (macOS arm64/x86_64, Windows, Linux)
 ├── scripts/

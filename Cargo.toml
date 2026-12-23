@@ -10,7 +10,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 license = "AGPL-3.0-only"
 
@@ -28,3 +28,7 @@ thiserror = "2.0"
 uuid = { version = "1.11", features = ["v4", "serde"] }
 zip = { version = "2.2", default-features = false, features = ["deflate"] }
 encoding_rs = "0.8"
+flate2 = "1"
+sha2 = "0.10"
+ed25519-dalek = "2"
+hex = "0.4"

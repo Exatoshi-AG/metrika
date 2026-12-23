@@ -26,6 +26,10 @@ pub struct DbStats {
     pub document_positions: i64,
     pub addresses: i64,
     pub command_log_entries: i64,
+    #[serde(default)]
+    pub open_catalog_packs: i64,
+    #[serde(default)]
+    pub open_catalog_items: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -88,6 +92,8 @@ impl MetrikaDb {
             document_positions: count("SELECT COUNT(*) FROM document_positions")?,
             addresses: count("SELECT COUNT(*) FROM addresses")?,
             command_log_entries: count("SELECT COUNT(*) FROM command_log")?,
+            open_catalog_packs: count("SELECT COUNT(*) FROM open_catalog_packs").unwrap_or(0),
+            open_catalog_items: count("SELECT COUNT(*) FROM open_catalog_items").unwrap_or(0),
         })
     }
 

@@ -57,6 +57,31 @@ enum Commands {
     Calc {
         expr: String,
     },
+    /// OpenCatalog CH (.metrikacat) catalogue commands
+    Catalog {
+        #[command(subcommand)]
+        sub: CatalogCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum CatalogCmd {
+    Packs,
+    Install {
+        path: PathBuf,
+        #[arg(long)]
+        verify_official: bool,
+    },
+    Search {
+        query: String,
+        #[arg(long)]
+        pack: Option<String>,
+        #[arg(long, default_value_t = 20)]
+        limit: i64,
+    },
+    Delete {
+        slug: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -186,7 +211,7 @@ fn main() -> Result<()> {
         Some(p) => p,
         None => default_db_path()?,
     };
-    let db = MetrikaDb::open(&db_path)?;
+    let mut db = MetrikaDb::open(&db_path)?;
 
     match cli.cmd {
         Commands::Status => {
@@ -450,6 +475,23 @@ fn main() -> Result<()> {
                 "round_swiss_unit_tier": tiered.to_string()
             }))?);
         }
+        Commands::Catalog { sub } => match sub {
+            CatalogCmd::Packs => {
+                println!("{}", serde_json::to_string_pretty(&db.list_open_catalog_packs()?)?);
+            }
+            CatalogCmd::Install { path, verify_official } => {
+                let rep = db.install_metrikacat_file("cli", &path, verify_official)?;
+                println!("{}", serde_json::to_string_pretty(&rep)?);
+            }
+            CatalogCmd::Search { query, pack, limit } => {
+                let hits = db.search_open_catalog(Some(&query), pack.as_deref(), None, limit)?;
+                println!("{}", serde_json::to_string_pretty(&hits)?);
+            }
+            CatalogCmd::Delete { slug } => {
+                let deleted = db.delete_open_catalog_pack("cli", &slug)?;
+                println!("{}", serde_json::to_string_pretty(&serde_json::json!({ "ok": true, "deleted": deleted, "slug": slug }))?);
+            }
+        },
     }
     let _ = Decimal::from_str("0");
     Ok(())
