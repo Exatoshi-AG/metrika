@@ -1,0 +1,241 @@
+name: Release Metrika (Linux · Windows · macOS)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing or new release tag to attach installers to (e.g. v0.3.3)'
+        required: true
+        default: 'v0.3.3'
+      platforms:
+        description: 'Platforms to build'
+        type: choice
+        default: 'linux_windows'
+        options:
+          - linux_windows
+          - all
+
+permissions:
+  contents: write
+
+env:
+  TYPST_VERSION: '0.15.1'
+  CARGO_TERM_COLOR: always
+
+jobs:
+  ensure-release:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - name: Resolve release tag
+        id: resolve
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Ensure GitHub Release exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --repo "${{ github.repository }}" \
+              --title "Metrika ${TAG} — Swiss Construction Suite" \
+              --notes "Automated multi-platform release (macOS · Linux · Windows). Zero CRB/private data bundled."
+          fi
+
+  build-linux:
+    needs: ensure-release
+    runs-on: ubuntu-22.04
+    env:
+      NO_STRIP: 'true'
+      APPIMAGE_EXTRACT_AND_RUN: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux Tauri v2 system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev \
+            libgtk-3-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            xz-utils
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build metrika CLI & MCP server (x86_64-unknown-linux-gnu)
+        run: |
+          cargo test --workspace --quiet
+          cargo build --release -p metrika-cli -p metrika-mcp
+
+      - name: Stage Linux sidecars (Typst v${{ env.TYPST_VERSION }} musl + metrika-mcp + metrika)
+        run: |
+          mkdir -p apps/desktop/src-tauri/binaries
+          curl -sSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-x86_64-unknown-linux-musl.tar.xz" -o /tmp/typst.tar.xz
+          tar -xf /tmp/typst.tar.xz -C /tmp
+          cp -f /tmp/typst-x86_64-unknown-linux-musl/typst apps/desktop/src-tauri/binaries/typst-x86_64-unknown-linux-gnu
+          cp -f target/release/metrika-mcp apps/desktop/src-tauri/binaries/metrika-mcp-x86_64-unknown-linux-gnu
+          cp -f target/release/metrika apps/desktop/src-tauri/binaries/metrika-x86_64-unknown-linux-gnu
+          chmod +x apps/desktop/src-tauri/binaries/*
+          cat > apps/desktop/src-tauri/tauri.ci.conf.json <<'JSON'
+          {
+            "bundle": {
+              "externalBin": [
+                "binaries/typst",
+                "binaries/metrika-mcp",
+                "binaries/metrika"
+              ]
+            }
+          }
+          JSON
+
+      - name: Build Linux .deb and .AppImage
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          npx tauri build --bundles deb,appimage --config src-tauri/tauri.ci.conf.json
+          ls -lh src-tauri/target/release/bundle/deb/ src-tauri/target/release/bundle/appimage/
+
+      - name: Upload Linux .deb & .AppImage to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.ensure-release.outputs.tag }}
+        run: |
+          gh release upload "$TAG" \
+            apps/desktop/src-tauri/target/release/bundle/deb/*.deb \
+            apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage \
+            --repo "${{ github.repository }}" \
+            --clobber
+
+  build-windows:
+    needs: ensure-release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build metrika CLI & MCP server (x86_64-pc-windows-msvc)
+        shell: pwsh
+        run: |
+          cargo build --release -p metrika-cli -p metrika-mcp
+
+      - name: Stage Windows sidecars (Typst v${{ env.TYPST_VERSION }} + metrika-mcp + metrika)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path apps/desktop/src-tauri/binaries | Out-Null
+          $zip = "$env:TEMP\typst.zip"
+          Invoke-WebRequest -Uri "https://github.com/typst/typst/releases/download/v$($env:TYPST_VERSION)/typst-x86_64-pc-windows-msvc.zip" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath "$env:TEMP\typst_ext" -Force
+          Copy-Item "$env:TEMP\typst_ext\typst-x86_64-pc-windows-msvc\typst.exe" "apps/desktop/src-tauri/binaries/typst-x86_64-pc-windows-msvc.exe"
+          Copy-Item "target/release/metrika-mcp.exe" "apps/desktop/src-tauri/binaries/metrika-mcp-x86_64-pc-windows-msvc.exe"
+          Copy-Item "target/release/metrika.exe" "apps/desktop/src-tauri/binaries/metrika-x86_64-pc-windows-msvc.exe"
+          @'
+          {
+            "bundle": {
+              "externalBin": [
+                "binaries/typst",
+                "binaries/metrika-mcp",
+                "binaries/metrika"
+              ]
+            }
+          }
+          '@ | Set-Content -Path "apps/desktop/src-tauri/tauri.ci.conf.json" -Encoding UTF8
+
+      - name: Build Windows .msi & NSIS .exe
+        working-directory: apps/desktop
+        shell: pwsh
+        run: |
+          npm ci
+          npx tauri build --bundles msi,nsis --config src-tauri/tauri.ci.conf.json
+          Get-ChildItem src-tauri/target/release/bundle/msi/, src-tauri/target/release/bundle/nsis/
+
+      - name: Upload Windows .msi & .exe to GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.ensure-release.outputs.tag }}
+        run: |
+          $files = @(Get-ChildItem "apps/desktop/src-tauri/target/release/bundle/msi/*.msi" | ForEach-Object { $_.FullName })
+          $files += @(Get-ChildItem "apps/desktop/src-tauri/target/release/bundle/nsis/*.exe" | ForEach-Object { $_.FullName })
+          gh release upload $env:TAG @files --repo "${{ github.repository }}" --clobber
+
+  build-macos:
+    needs: ensure-release
+    if: github.event_name == 'push' || inputs.platforms == 'all'
+    runs-on: macos-14
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            target: aarch64-apple-darwin
+          - arch: x86_64
+            target: x86_64-apple-darwin
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build macOS CLI, MCP & Desktop (${{ matrix.arch }})
+        run: |
+          mkdir -p private-dist/tools
+          curl -sSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-${{ matrix.target }}.tar.xz" -o /tmp/typst.tar.xz
+          tar -xf /tmp/typst.tar.xz -C /tmp
+          if [ "${{ matrix.arch }}" = "x86_64" ]; then
+            cp -f /tmp/typst-${{ matrix.target }}/typst private-dist/tools/typst-x86_64
+            chmod +x private-dist/tools/typst-x86_64
+          else
+            sudo cp -f /tmp/typst-${{ matrix.target }}/typst /usr/local/bin/typst
+            sudo chmod +x /usr/local/bin/typst
+          fi
+          cargo build --release --target ${{ matrix.target }} -p metrika-cli -p metrika-mcp
+          if [ "${{ matrix.arch }}" = "aarch64" ]; then
+            mkdir -p target/release
+            cp -f target/${{ matrix.target }}/release/metrika target/release/metrika
+            cp -f target/${{ matrix.target }}/release/metrika-mcp target/release/metrika-mcp
+          fi
+          cd apps/desktop
+          npm ci
+          npx tauri build --target ${{ matrix.target }} --bundles app
+
+      - name: Package & Upload macOS .dmg and .pkg (${{ matrix.arch }})
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.ensure-release.outputs.tag }}
+        run: |
+          chmod +x scripts/package-macos.sh
+          ./scripts/package-macos.sh --arch ${{ matrix.arch }}
+          gh release upload "$TAG" \
+            "$HOME/Desktop"/Metrika_*_${{ matrix.arch }}.dmg \
+            "$HOME/Desktop"/Metrika_*_${{ matrix.arch }}.pkg \
+            --repo "${{ github.repository }}" \
+            --clobber

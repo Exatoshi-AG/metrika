@@ -1,0 +1,238 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Metrika — Public macOS Packager (.app + .dmg + .pkg)
+# Supports both Apple Silicon (aarch64) and Intel Mac (x86_64).
+# ZERO copyrighted CRB catalogs · ZERO private client data
+#
+# Usage:
+#   ./scripts/package-macos.sh                 # Apple Silicon (aarch64) + install /Applications
+#   ./scripts/package-macos.sh --arch x86_64   # Intel Mac (x86_64) DMG & PKG (keeps local arm64 /Applications)
+# ==============================================================================
+set -euo pipefail
+
+export COPYFILE_DISABLE=1
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+VERSION="0.3.7"
+ARCH="aarch64"
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --arch)
+      ARCH="${2:-aarch64}"
+      shift 2
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [ "$ARCH" = "x86_64" ]; then
+  TARGET_TRIPLE="x86_64-apple-darwin"
+  BUNDLE_DIR="$ROOT/apps/desktop/src-tauri/target/${TARGET_TRIPLE}/release/bundle"
+  WORKSPACE_BIN_DIR="$ROOT/target/${TARGET_TRIPLE}/release"
+  TYPST_SRC="$ROOT/private-dist/tools/typst-x86_64"
+  INSTALL_LOCAL=0
+  ARCH_LABEL="Intel Mac (x86_64)"
+else
+  ARCH="aarch64"
+  TARGET_TRIPLE="aarch64-apple-darwin"
+  BUNDLE_DIR="$ROOT/apps/desktop/src-tauri/target/release/bundle"
+  if [ ! -d "$BUNDLE_DIR/macos/Metrika.app" ] && [ -d "$ROOT/apps/desktop/src-tauri/target/${TARGET_TRIPLE}/release/bundle/macos/Metrika.app" ]; then
+    BUNDLE_DIR="$ROOT/apps/desktop/src-tauri/target/${TARGET_TRIPLE}/release/bundle"
+  fi
+  WORKSPACE_BIN_DIR="$ROOT/target/release"
+  TYPST_SRC="$(realpath "$(command -v typst)")"
+  INSTALL_LOCAL=1
+  ARCH_LABEL="Apple Silicon (aarch64)"
+fi
+
+APP="$BUNDLE_DIR/macos/Metrika.app"
+DMG_OUT="$BUNDLE_DIR/dmg/Metrika_${VERSION}_${ARCH}.dmg"
+PKG_OUT="$BUNDLE_DIR/dmg/Metrika_${VERSION}_${ARCH}.pkg"
+DESKTOP_DMG="$HOME/Desktop/Metrika_${VERSION}_${ARCH}.dmg"
+DESKTOP_PKG="$HOME/Desktop/Metrika_${VERSION}_${ARCH}.pkg"
+APPLICATIONS_APP="/Applications/Metrika.app"
+
+if [ ! -d "$APP" ]; then
+  echo "ERROR: $APP not found. Run 'npx tauri build' for $ARCH first." >&2
+  exit 1
+fi
+if [ ! -x "$TYPST_SRC" ]; then
+  echo "ERROR: Typst binary for $ARCH not found at $TYPST_SRC" >&2
+  exit 1
+fi
+
+echo "==> 1. Embedding self-contained $ARCH_LABEL sidecars (typst, metrika-mcp, metrika CLI)"
+cp -f "$TYPST_SRC" "$APP/Contents/MacOS/typst"
+chmod +x "$APP/Contents/MacOS/typst"
+
+if [ -x "$WORKSPACE_BIN_DIR/metrika-mcp" ]; then
+  cp -f "$WORKSPACE_BIN_DIR/metrika-mcp" "$APP/Contents/MacOS/metrika-mcp"
+  chmod +x "$APP/Contents/MacOS/metrika-mcp"
+else
+  echo "ERROR: $WORKSPACE_BIN_DIR/metrika-mcp missing for $ARCH!" >&2
+  exit 1
+fi
+
+if [ -x "$WORKSPACE_BIN_DIR/metrika" ]; then
+  cp -f "$WORKSPACE_BIN_DIR/metrika" "$APP/Contents/MacOS/metrika"
+  chmod +x "$APP/Contents/MacOS/metrika"
+else
+  echo "ERROR: $WORKSPACE_BIN_DIR/metrika missing for $ARCH!" >&2
+  exit 1
+fi
+
+echo "==> 1b. Verifying Mach-O CPU architecture ($ARCH) on ALL embedded binaries"
+EXPECT_ARCH="$ARCH"
+[ "$ARCH" = "aarch64" ] && EXPECT_ARCH="arm64"
+for bin in "$APP/Contents/MacOS/typst" "$APP/Contents/MacOS/metrika-mcp" "$APP/Contents/MacOS/metrika" "$APP/Contents/MacOS/metrika-desktop"; do
+  INFO="$(file "$bin")"
+  echo "    $INFO"
+  if ! echo "$INFO" | grep -q "$EXPECT_ARCH"; then
+    echo "ERROR: Architecture mismatch on $bin (expected $EXPECT_ARCH)!" >&2
+    exit 1
+  fi
+done
+
+echo "==> 2. Clearing extended attributes & properly sealing macOS code signature"
+xattr -cr "$APP" 2>/dev/null || true
+
+for bin in "$APP/Contents/MacOS/typst" "$APP/Contents/MacOS/metrika-mcp" "$APP/Contents/MacOS/metrika" "$APP/Contents/MacOS/metrika-desktop"; do
+  codesign --force --sign - "$bin"
+done
+codesign --force --deep --sign - --identifier "ch.exatoshi.metrika" "$APP"
+
+echo "==> 3. Verifying bundle signature (strict)"
+codesign --verify --deep --strict --verbose=2 "$APP"
+
+echo "==> 4. Building verified DMG ($ARCH)"
+STAGE="$(mktemp -d /tmp/metrika_dmg_stage.XXXXXX)"
+trap 'rm -rf "$STAGE"' EXIT
+ditto --norsrc --noextattr "$APP" "$STAGE/Metrika.app"
+ln -s /Applications "$STAGE/Applications"
+
+mkdir -p "$BUNDLE_DIR/dmg"
+rm -f "$DMG_OUT" "$DESKTOP_DMG" "$PKG_OUT" "$DESKTOP_PKG" \
+      "$HOME/Desktop/Metrika_0.3.0_aarch64.dmg" \
+      "$HOME/Desktop/Metrika_0.3.1_aarch64.dmg" \
+      "$HOME/Desktop/Metrika_0.3.2_aarch64.dmg" \
+      "$HOME/Desktop/Metrika_0.3.2_aarch64.pkg"
+
+hdiutil create \
+  -volname "Metrika ${VERSION} (${ARCH})" \
+  -srcfolder "$STAGE" \
+  -ov \
+  -format UDZO \
+  -imagekey zlib-level=9 \
+  "$DMG_OUT"
+
+hdiutil verify "$DMG_OUT"
+cp -f "$DMG_OUT" "$DESKTOP_DMG"
+xattr -cr "$DMG_OUT" "$DESKTOP_DMG" 2>/dev/null || true
+
+echo "==> 5. Building 1-click macOS .pkg Installer ($ARCH, zero CRB/private data)"
+PKG_WORK="$STAGE/pkg_work"
+mkdir -p "$PKG_WORK/root/Applications" "$PKG_WORK/scripts" "$PKG_WORK/res"
+ditto --norsrc --noextattr "$APP" "$PKG_WORK/root/Applications/Metrika.app"
+find "$PKG_WORK/root" -name '._*' -delete 2>/dev/null || true
+
+cat > "$PKG_WORK/scripts/postinstall" <<'POSTEOF'
+#!/bin/sh
+set -e
+xattr -cr /Applications/Metrika.app 2>/dev/null || true
+if [ -d /usr/local/bin ] && [ -w /usr/local/bin ]; then
+  ln -sf /Applications/Metrika.app/Contents/MacOS/metrika /usr/local/bin/metrika 2>/dev/null || true
+fi
+exit 0
+POSTEOF
+chmod +x "$PKG_WORK/scripts/postinstall"
+
+# Installer pages, one folder per language (macOS picks the user's language).
+write_pages() { # lang, intro, local-first line, catalogue line, done title, done text, first-start text
+  local dir="$PKG_WORK/res/$1.lproj"
+  local css='<style>body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;font-size:13px;color:#0f172a;line-height:1.5}h1{font-size:18px;color:#1d4ed8;margin-bottom:6px}ul{padding-left:18px}</style>'
+  mkdir -p "$dir"
+  printf '<!DOCTYPE html><html><head><meta charset="utf-8">%s</head><body><h1>Metrika %s — Exatoshi AG (%s)</h1><p>%s</p><ul><li>%s</li><li>%s</li></ul></body></html>' \
+    "$css" "$VERSION" "$ARCH_LABEL" "$2" "$3" "$4" > "$dir/welcome.html"
+  printf '<!DOCTYPE html><html><head><meta charset="utf-8">%s</head><body><h1>%s</h1><p>%s</p><p>%s</p></body></html>' \
+    "$css" "$5" "$6" "$7" > "$dir/conclusion.html"
+}
+write_pages it "Suite svizzera open source per preventivi, offerte, computi 2D, situazioni di cantiere, SIA 451 / IfA18 CRBX, GAEB e polizze SIX QR-Bill." \
+  "<strong>100% locale e offline</strong>, con motore PDF e server MCP per agenti AI inclusi." \
+  "Al primo avvio importi i tuoi cataloghi ufficiali CRB (<code>.crbx</code>) o un pacchetto <code>.metrikadb</code>, oppure apri il progetto demo." \
+  "Installazione completata" "Metrika è pronta in <code>/Applications/Metrika.app</code>." \
+  "Da <strong>Setup &amp; DB</strong> colleghi i tuoi agenti AI con 1 clic."
+write_pages de "Schweizer Open-Source-Suite für Kalkulation, Offerten, 2D-Ausmass, Teilrechnungen, SIA 451 / IfA18 CRBX, GAEB und SIX QR-Rechnungen." \
+  "<strong>100% lokal und offline</strong>, PDF-Engine und MCP-Server für KI-Agenten inbegriffen." \
+  "Beim ersten Start importieren Sie Ihre offiziellen CRB-Kataloge (<code>.crbx</code>) oder ein <code>.metrikadb</code>-Paket, oder Sie öffnen das Demoprojekt." \
+  "Installation abgeschlossen" "Metrika ist bereit unter <code>/Applications/Metrika.app</code>." \
+  "Unter <strong>Setup &amp; DB</strong> verbinden Sie Ihre KI-Agenten mit 1 Klick."
+write_pages fr "Suite suisse open source pour devis, offres, métrés 2D, situations de chantier, SIA 451 / IfA18 CRBX, GAEB et QR-factures SIX." \
+  "<strong>100% locale et hors ligne</strong>, moteur PDF et serveur MCP pour agents IA inclus." \
+  "Au premier démarrage, importez vos catalogues officiels CRB (<code>.crbx</code>) ou un paquet <code>.metrikadb</code>, ou ouvrez le projet de démonstration." \
+  "Installation terminée" "Metrika est prête dans <code>/Applications/Metrika.app</code>." \
+  "Depuis <strong>Configuration &amp; BD</strong>, connectez vos agents IA en 1 clic."
+write_pages en "Swiss open-source suite for estimates, offers, 2D takeoff, progress claims, SIA 451 / IfA18 CRBX, GAEB and SIX QR-bills." \
+  "<strong>100% local and offline</strong>, with PDF engine and MCP server for AI agents included." \
+  "On first start, import your official CRB catalogues (<code>.crbx</code>) or a <code>.metrikadb</code> package, or open the demo project." \
+  "Installation complete" "Metrika is ready in <code>/Applications/Metrika.app</code>." \
+  "Connect your AI agents in 1 click from <strong>Setup &amp; DB</strong>."
+
+pkgbuild \
+  --root "$PKG_WORK/root" \
+  --scripts "$PKG_WORK/scripts" \
+  --identifier "ch.exatoshi.metrika.app.${ARCH}" \
+  --version "${VERSION}" \
+  --install-location "/" \
+  "$PKG_WORK/MetrikaApp.pkg"
+
+HOST_ARCH="arm64,x86_64"
+[ "$ARCH" = "x86_64" ] && HOST_ARCH="x86_64,arm64"
+
+cat > "$PKG_WORK/distribution.xml" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>Metrika ${VERSION} — Exatoshi AG (${ARCH_LABEL})</title>
+  <welcome file="welcome.html"/>
+  <conclusion file="conclusion.html"/>
+  <options customize="never" require-scripts="false" hostArchitectures="${HOST_ARCH}"/>
+  <choices-outline>
+    <line choice="default">
+      <line choice="ch.exatoshi.metrika.app.${ARCH}"/>
+    </line>
+  </choices-outline>
+  <choice id="default"/>
+  <choice id="ch.exatoshi.metrika.app.${ARCH}" visible="false">
+    <pkg-ref id="ch.exatoshi.metrika.app.${ARCH}"/>
+  </choice>
+  <pkg-ref id="ch.exatoshi.metrika.app.${ARCH}" version="${VERSION}" onConclusion="none">MetrikaApp.pkg</pkg-ref>
+</installer-gui-script>
+XML
+
+productbuild \
+  --distribution "$PKG_WORK/distribution.xml" \
+  --resources "$PKG_WORK/res" \
+  --package-path "$PKG_WORK" \
+  "$PKG_OUT"
+
+cp -f "$PKG_OUT" "$DESKTOP_PKG"
+xattr -cr "$PKG_OUT" "$DESKTOP_PKG" 2>/dev/null || true
+
+if [ "$INSTALL_LOCAL" -eq 1 ] && [ -z "${CI:-}" ]; then
+  echo "==> 6. Installing Apple Silicon build directly into /Applications/Metrika.app"
+  if pgrep -x metrika-desktop >/dev/null 2>&1; then
+    osascript -e 'tell application "Metrika" to quit' 2>/dev/null || true
+    sleep 1
+  fi
+  rm -rf "$APPLICATIONS_APP"
+  ditto "$APP" "$APPLICATIONS_APP"
+  xattr -cr "$APPLICATIONS_APP" 2>/dev/null || true
+  codesign --verify --deep --strict --verbose=2 "$APPLICATIONS_APP"
+else
+  echo "==> 6. Skipping local /Applications overwrite (this Mac is Apple Silicon; built $ARCH installer cleanly)"
+fi
+
+echo "==> DONE (Public Release — $ARCH)!"
+ls -lh "$DESKTOP_DMG" "$DESKTOP_PKG"

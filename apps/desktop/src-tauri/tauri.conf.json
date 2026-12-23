@@ -1,0 +1,66 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Metrika",
+  "version": "0.3.7",
+  "identifier": "ch.exatoshi.metrika",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Metrika 0.3.7 — Exatoshi AG",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 880,
+        "minHeight": 600,
+        "resizable": true,
+        "titleBarStyle": "Visible"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "category": "Business",
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "linux": {
+      "deb": {
+        "section": "office",
+        "priority": "optional"
+      }
+    },
+    "fileAssociations": [
+      {
+        "ext": ["metrikadb"],
+        "name": "Metrika Database Package",
+        "description": "Metrika Compressed Swiss Construction Database Package",
+        "role": "Editor"
+      },
+      {
+        "ext": ["crbx", "e1s", "01s"],
+        "name": "CRB SIA 451 / IfA18 Tender File",
+        "description": "Swiss CRB SIA 451 / IfA18 Construction Tender or Catalog",
+        "role": "Editor"
+      }
+    ],
+    "shortDescription": "Open-Core Swiss Construction Administration (CPN/NPK, SIA 451, IfA18 CRBX, MCP)",
+    "copyright": "Exatoshi AG — AGPL-3.0 / Dual Commercial License"
+  }
+}

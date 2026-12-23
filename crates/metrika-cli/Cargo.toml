@@ -1,0 +1,19 @@
+[package]
+name = "metrika-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "metrika"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+metrika-core = { path = "../metrika-core" }
+metrika-db = { path = "../metrika-db" }
+metrika-io = { path = "../metrika-io" }
+rust_decimal.workspace = true
+rust_decimal_macros.workspace = true
+serde_json.workspace = true
