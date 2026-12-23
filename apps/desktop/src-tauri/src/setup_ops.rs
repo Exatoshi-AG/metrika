@@ -122,12 +122,7 @@ pub fn pick_local_file(
             title.replace('\'', "''"),
             filter.replace('\'', "''")
         );
-        let out = Command::new("powershell")
-            .args(["-NoProfile", "-Command", &ps])
-            .output()
-            .map_err(|e| e.to_string())?;
-        let chosen = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        return Ok(if chosen.is_empty() { None } else { Some(chosen) });
+        run_powershell_dialog(&ps)
     }
 
     #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
@@ -142,6 +137,23 @@ pub fn pick_local_file(
         let chosen = String::from_utf8_lossy(&out.stdout).trim().to_string();
         Ok(if chosen.is_empty() { None } else { Some(chosen) })
     }
+}
+
+/// Run a Windows file dialog without a console window; the path comes back as UTF-8 (umlauts included).
+#[cfg(target_os = "windows")]
+fn run_powershell_dialog(script: &str) -> Result<Option<String>, String> {
+    use std::os::windows::process::CommandExt;
+    let full = format!("[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; {script}");
+    let out = Command::new("powershell")
+        .args(["-NoProfile", "-STA", "-Command", &full])
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .output()
+        .map_err(|e| e.to_string())?;
+    let chosen = String::from_utf8_lossy(&out.stdout)
+        .trim_start_matches('\u{feff}')
+        .trim()
+        .to_string();
+    Ok(if chosen.is_empty() { None } else { Some(chosen) })
 }
 
 /// Native OS File Save Picker for `.metrikadb` packages.
@@ -176,7 +188,17 @@ pub fn pick_save_file(
         Ok(if chosen.is_empty() { None } else { Some(chosen) })
     }
 
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    {
+        let ps = format!(
+            "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.SaveFileDialog; $d.Title = '{}'; $d.FileName = '{}'; if ($d.ShowDialog() -eq 'OK') {{ Write-Output $d.FileName }}",
+            title.replace('\'', "''"),
+            def.replace('\'', "''")
+        );
+        run_powershell_dialog(&ps)
+    }
+
+    #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
     {
         let _ = (title, def);
         Ok(None)
@@ -196,8 +218,9 @@ pub fn open_external_url(url: String) -> Result<(), String> {
     }
     #[cfg(target_os = "windows")]
     {
-        Command::new("cmd")
-            .args(["/C", "start", "", u])
+        // rundll32 receives the address as one argument: no shell, no console window.
+        Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", u])
             .spawn()
             .map_err(|e| e.to_string())?;
     }

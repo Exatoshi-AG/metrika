@@ -5,7 +5,7 @@
 ### The Next-Generation Open-Core Swiss Construction Administration & Tendering Suite
 **Native Rust · SQLite FTS5 (`< 5 ms`) · Typst PDF + SIX Swiss QR-Bill · 2D PDF Takeoff · 56-Tool AI MCP Server**
 
-[![Version](https://img.shields.io/badge/version-0.3.7-1d4ed8?style=flat-square)](https://github.com/Exatoshi-AG/metrika/releases)
+[![Version](https://img.shields.io/badge/version-0.3.8-1d4ed8?style=flat-square)](https://github.com/Exatoshi-AG/metrika/releases)
 [![Platforms](https://img.shields.io/badge/macOS-Apple%20Silicon%20%2B%20Intel%20(11%2B)-0f172a?style=flat-square)](#install-in-60-seconds-zero-friction)
 [![Cross-Platform](https://img.shields.io/badge/Windows%20%7C%20Linux-Tauri%20v2%20%2B%20Rust-059669?style=flat-square)](#build-from-source-developers)
 [![Standards](https://img.shields.io/badge/Swiss%20Standards-SIA%20451%20%C2%B7%20IfA18%20%C2%B7%20CRB%20CPN%20%C2%B7%20SIX%20QR--Bill%20%C2%B7%20GAEB-c81e1e?style=flat-square)](#swiss-standards--exchange)
@@ -36,11 +36,11 @@ No terminal. No manual file paths.
 
 | Platform | Recommended Installer | What It Does |
 |---|---|---|
-| **macOS · Apple Silicon (M1 / M2 / M3 / M4+)** | `Metrika_0.3.7_aarch64.pkg` *(or `.dmg`)* | Double-click → *Continue → Install*. Installs `/Applications/Metrika.app` with bundled **Typst PDF engine**, **CLI**, and **56-tool MCP server** (~29 MB). |
-| **macOS · Intel Mac (macOS 11 Big Sur+)** | `Metrika_0.3.7_x86_64.pkg` *(or `.dmg`)* | Native `x86_64` build with bundled Intel **Typst 0.15.1** and **MCP server** (~32 MB). |
-| **Linux · Debian / Ubuntu / Mint (`x86_64`)** | `Metrika_0.3.7_amd64.deb` (~35 MB) | `sudo apt install ./Metrika_0.3.7_amd64.deb` — installs `metrika-desktop`, `typst`, `metrika-mcp`, `metrika` CLI & desktop launcher. |
-| **Linux · Universal (`x86_64`)** | `Metrika_0.3.7_amd64.AppImage` (~106 MB) | `chmod +x Metrika_0.3.7_amd64.AppImage && ./Metrika_0.3.7_amd64.AppImage` — zero-install portable binary for any distro. |
-| **Windows (`x64`)** | Build via `npx tauri build` *(CI workflow ready in `docs/ci/release.yml`)* | Native `.msi` and NSIS `.exe` installers with `icon.ico` & bundled `typst.exe`. |
+| **macOS · Apple Silicon (M1 / M2 / M3 / M4+)** | `Metrika_0.3.8_aarch64.pkg` *(or `.dmg`)* | Double-click → *Continue → Install*. Installs `/Applications/Metrika.app` with bundled **Typst PDF engine**, **CLI**, and **56-tool MCP server** (~29 MB). |
+| **macOS · Intel Mac (macOS 11 Big Sur+)** | `Metrika_0.3.8_x86_64.pkg` *(or `.dmg`)* | Native `x86_64` build with bundled Intel **Typst 0.15.1** and **MCP server** (~32 MB). |
+| **Linux · Debian / Ubuntu / Mint (`x86_64`)** | `Metrika_0.3.8_amd64.deb` (~35 MB) | `sudo apt install ./Metrika_0.3.8_amd64.deb` — installs `metrika-desktop`, `typst`, `metrika-mcp`, `metrika` CLI & desktop launcher. |
+| **Linux · Universal (`x86_64`)** | `Metrika_0.3.8_amd64.AppImage` (~106 MB) | `chmod +x Metrika_0.3.8_amd64.AppImage && ./Metrika_0.3.8_amd64.AppImage` — zero-install portable binary for any distro. |
+| **Windows (`x64`)** | Built by `.github/workflows/windows.yml` | Native `.msi` and NSIS `.exe` installers with `icon.ico` & bundled `typst.exe`. |
 
 > **macOS First-Launch Note (until Apple Developer Notarization is active):** If macOS says the app is from an unidentified developer, **Right-Click → Open** (or *System Settings → Privacy & Security → Open Anyway*) once.
 
@@ -71,7 +71,7 @@ Restart ChatGPT / Claude once, type `/mcp` — all **56 Metrika tools** are live
 
 ---
 
-## Complete Feature Set (v0.3.7)
+## Complete Feature Set (v0.3.8)
 
 ### 1. Modern Workspace
 - **Top Quick-Context Bar + 7-Tab Multi-Color Ribbon:** `Elaborazione` · `Esecuzione & 2D` · `Cataloghi CPN` · `Controllo Costi` · `Anagrafiche` · `Stampe & Scambio` · `Log Agente`.

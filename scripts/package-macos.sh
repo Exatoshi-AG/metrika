@@ -12,7 +12,7 @@ set -euo pipefail
 
 export COPYFILE_DISABLE=1
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="0.3.7"
+VERSION="0.3.8"
 ARCH="aarch64"
 
 while [ $# -gt 0 ]; do

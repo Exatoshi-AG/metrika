@@ -248,7 +248,7 @@ export const SetupCenterModal: React.FC<{
                     {tr('2. Installa un Pacchetto DB Metrika (.metrikadb o .db)')}
                   </div>
                   <div style={{ fontSize: 11.8, color: 'var(--text-secondary)', marginTop: 2 }}>
-                    {tr('Hai già un backup')}{' '}<code>.metrikadb</code>{' '}{tr('esportato da un altro Mac o dall\'ufficio? Un clic (o trascinalo sulla finestra) per installarlo con backup automatico di sicurezza.')}
+                    {tr('Hai già un backup')}{' '}<code>.metrikadb</code>{' '}{tr('esportato da un altro computer o dall\'ufficio? Un clic (o trascinalo sulla finestra) per installarlo con backup automatico di sicurezza.')}
                   </div>
                   <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                     <button
@@ -302,7 +302,7 @@ export const SetupCenterModal: React.FC<{
           {tab === 'backup' && (
             <div className="setup-cards">
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-                {tr('I pacchetti')}{' '}<strong className="mono">.metrikadb</strong>{' '}{tr('sono snapshot SQLite compressi (circa')}{' '}<strong>{tr('5× più piccoli')}</strong>{tr(') con controllo integrità automatico: perfetti per AirDrop, USB o trasferimento tra Mac di casa e ufficio.')}
+                {tr('I pacchetti')}{' '}<strong className="mono">.metrikadb</strong>{' '}{tr('sono snapshot SQLite compressi (circa')}{' '}<strong>{tr('5× più piccoli')}</strong>{tr(') con controllo integrità automatico: perfetti per AirDrop, USB o trasferimento tra casa e ufficio.')}
               </div>
 
               <div className="grid-2">

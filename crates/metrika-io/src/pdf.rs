@@ -1849,7 +1849,13 @@ pub fn export_pdf_advanced(adv: &AdvancedExportInput<'_>, out_pdf: &Path) -> Res
         .with_context(|| format!("Failed writing {}", tmp_typ.display()))?;
 
     let typst_bin = find_typst_binary();
-    let status = Command::new(&typst_bin)
+    let mut cmd = Command::new(&typst_bin);
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let status = cmd
         .arg("compile")
         .arg(&tmp_typ)
         .arg(out_pdf)

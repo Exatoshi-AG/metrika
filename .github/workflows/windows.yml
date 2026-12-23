@@ -1,0 +1,85 @@
+name: Windows build and test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows]
+
+permissions:
+  contents: read
+
+env:
+  TYPST_VERSION: '0.15.1'
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Engine tests and command-line tools
+        run: |
+          cargo test --workspace --quiet
+          if ($LASTEXITCODE) { exit 1 }
+          cargo build --release -p metrika-cli -p metrika-mcp
+
+      - name: Bundled tools
+        run: |
+          $b = 'apps/desktop/src-tauri/binaries'
+          New-Item -ItemType Directory -Force $b | Out-Null
+          Invoke-WebRequest "https://github.com/typst/typst/releases/download/v$env:TYPST_VERSION/typst-x86_64-pc-windows-msvc.zip" -OutFile typst.zip
+          Expand-Archive typst.zip typst_ext
+          Copy-Item typst_ext/typst-x86_64-pc-windows-msvc/typst.exe "$b/typst-x86_64-pc-windows-msvc.exe"
+          Copy-Item target/release/metrika-mcp.exe "$b/metrika-mcp-x86_64-pc-windows-msvc.exe"
+          Copy-Item target/release/metrika.exe "$b/metrika-x86_64-pc-windows-msvc.exe"
+          '{"bundle":{"externalBin":["binaries/typst","binaries/metrika-mcp","binaries/metrika"]}}' | Set-Content apps/desktop/src-tauri/tauri.ci.conf.json -Encoding ascii
+
+      - name: Installer
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          npx tauri build --bundles nsis --config src-tauri/tauri.ci.conf.json
+          if ($LASTEXITCODE) { exit 1 }
+          New-Item -ItemType Directory -Force ../../out | Out-Null
+          Copy-Item src-tauri/target/release/bundle/nsis/*.exe ../../out/
+
+      - name: Install silently and check the files
+        run: |
+          $setup = (Get-ChildItem out/*-setup.exe)[0].FullName
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $dir = "$env:LOCALAPPDATA\Metrika"
+          Get-ChildItem $dir | Select-Object Name, Length
+          foreach ($f in 'metrika-desktop.exe','metrika-mcp.exe','metrika.exe','typst.exe') { if (-not (Test-Path "$dir\$f")) { throw "missing $f" } }
+          if (Get-ChildItem $dir -Recurse -Include *.db,*.crbx,*.metrikadb) { throw 'unexpected data in the installer' }
+
+      - name: Exports in four languages
+        env:
+          PYTHONUTF8: '1'
+        run: python scripts/ci/exports_check.py "$env:LOCALAPPDATA\Metrika\metrika-mcp.exe" "$env:TEMP\metrika-check"
+
+      - name: Open the app and take a picture
+        run: |
+          $env:METRIKA_DB_PATH = "$env:TEMP\app.db"
+          $p = Start-Process "$env:LOCALAPPDATA\Metrika\metrika-desktop.exe" -PassThru
+          Start-Sleep 25
+          if ($p.HasExited) { throw "the app closed with code $($p.ExitCode)" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
+          $bmp.Save("$pwd\out\windows-app.png")
+          Stop-Process $p
+          Copy-Item "$env:TEMP\metrika-check\*.pdf" out/
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: metrika-windows
+          path: out/

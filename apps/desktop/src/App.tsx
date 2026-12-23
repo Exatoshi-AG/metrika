@@ -1,4 +1,4 @@
-import { initialLang, setTrLang, tr, trErr, trStatus } from './tr';
+import { initialLang, osText, setTrLang, tr, trErr, trStatus } from './tr';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
@@ -1007,7 +1007,7 @@ export function App() {
             <Database size={12} className="ic-emerald" />{' '}{tr('Setup & DB')}
           </button>
           <button className="btn btn-primary btn-sm" onClick={() => setPaletteOpen(true)}>
-            <Search size={12} /> {t.cmdKHint}
+            <Search size={12} /> {osText(t.cmdKHint)}
           </button>
           <button className="btn btn-sm" onClick={handleUndo} title={tr('Annulla ultima operazione (Undo)')}>
             <RotateCcw size={12} className="ic-amber" />
@@ -1040,7 +1040,7 @@ export function App() {
         <div className="ribbon-tabs-row">
           <div className="ribbon-tabs">
             <button className="brand-tab" onClick={() => { setModuleTab('workspace'); setRibbonTab('home'); }}>
-              METRIKA 0.3.7
+              METRIKA 0.3.8
             </button>
             <button className={`ribbon-tab ${ribbonTab === 'home' ? 'active' : ''}`} onClick={() => switchRibbon('home')}>
               {tr('Elaborazione')}

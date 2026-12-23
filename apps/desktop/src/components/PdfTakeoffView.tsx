@@ -506,7 +506,7 @@ export const PdfTakeoffView: React.FC<Props> = ({
               <button
                 type="button"
                 className="btn btn-sm"
-                title={tr('Scegli planimetria PDF dal Finder')}
+                title={tr('Scegli una planimetria PDF dal computer')}
                 onClick={async () => {
                   try {
                     const picked = await invoke<string | null>('pick_local_file', {

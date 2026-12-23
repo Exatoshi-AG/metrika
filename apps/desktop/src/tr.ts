@@ -474,13 +474,13 @@ const D: Record<string, [string, string, string]> = {
   'Apri webshop.crb.ch': ['webshop.crb.ch öffnen', 'Ouvrir webshop.crb.ch', 'Open webshop.crb.ch'],
   '2. Installa un Pacchetto DB Metrika (.metrikadb o .db)': ['2. Metrika-DB-Paket installieren (.metrikadb oder .db)', '2. Installez un paquet BD Metrika (.metrikadb ou .db)', '2. Install a Metrika DB package (.metrikadb or .db)'],
   'Hai già un backup': ['Haben Sie bereits ein Backup', 'Vous avez déjà une sauvegarde', 'Do you already have a backup'],
-  'esportato da un altro Mac o dall\'ufficio? Un clic (o trascinalo sulla finestra) per installarlo con backup automatico di sicurezza.': ['von einem anderen Mac oder aus dem Büro? Ein Klick (oder aufs Fenster ziehen) installiert es mit automatischem Sicherheitsbackup.', 'exportée d’un autre Mac ou du bureau ? Un clic (ou glissez-la sur la fenêtre) pour l’installer avec sauvegarde de sécurité automatique.', 'exported from another Mac or the office? One click (or drop it on the window) installs it with an automatic safety backup.'],
+  'esportato da un altro computer o dall\'ufficio? Un clic (o trascinalo sulla finestra) per installarlo con backup automatico di sicurezza.': ['von einem anderen Computer oder aus dem Büro? Ein Klick (oder aufs Fenster ziehen) installiert es mit automatischem Sicherheitsbackup.', 'exportée d’un autre ordinateur ou du bureau ? Un clic (ou glissez-la sur la fenêtre) pour l’installer avec sauvegarde de sécurité automatique.', 'exported from another computer or the office? One click (or drop it on the window) installs it with an automatic safety backup.'],
   '3. Prova subito con Progetto Demo Open-Source Svizzero': ['3. Gleich mit dem Schweizer Open-Source-Demoprojekt testen', '3. Essayez tout de suite avec le projet de démo suisse open source', '3. Try it now with the Swiss open-source demo project'],
   'Carica un progetto dimostrativo 100% open-source (offerta SIA 451, formule Ausmass, cascata SIA 118, QR-Bill SIX) per testare subito tutte le funzioni.': ['Lädt ein 100% quelloffenes Demoprojekt (Offerte SIA 451, Ausmassformeln, Kaskade SIA 118, SIX QR-Rechnung), um alle Funktionen sofort zu testen.', 'Charge un projet de démonstration 100% open source (offre SIA 451, formules de métré, cascade SIA 118, QR-facture SIX) pour tester tout de suite toutes les fonctions.', 'Loads a 100% open-source demo project (SIA 451 offer, measurement formulas, SIA 118 cascade, SIX QR-bill) to try every feature right away.'],
   'I pacchetti': ['Die Pakete', 'Les paquets', 'The packages'],
   'sono snapshot SQLite compressi (circa': ['sind komprimierte SQLite-Snapshots (etwa', 'sont des instantanés SQLite compressés (environ', 'are compressed SQLite snapshots (about'],
   '5× più piccoli': ['5× kleiner', '5× plus petits', '5× smaller'],
-  ') con controllo integrità automatico: perfetti per AirDrop, USB o trasferimento tra Mac di casa e ufficio.': [') mit automatischer Integritätsprüfung: ideal für AirDrop, USB oder den Transfer zwischen Büro und Zuhause.', ') avec contrôle d’intégrité automatique : parfaits pour AirDrop, USB ou le transfert entre bureau et domicile.', ') with automatic integrity check: ideal for AirDrop, USB or moving between home and office.'],
+  ') con controllo integrità automatico: perfetti per AirDrop, USB o trasferimento tra casa e ufficio.': [') mit automatischer Integritätsprüfung: ideal für AirDrop, USB oder den Transfer zwischen Büro und Zuhause.', ') avec contrôle d’intégrité automatique : parfaits pour AirDrop, USB ou le transfert entre bureau et domicile.', ') with automatic integrity check: ideal for AirDrop, USB or moving between home and office.'],
   'Backup Completo (CPN + Progetti)': ['Vollständiges Backup (NPK + Projekte)', 'Sauvegarde complète (CAN + projets)', 'Full backup (NPK + projects)'],
   'Include catalogo CPN, tutti i progetti, offerte, situazioni, anagrafiche e profilo aziendale.': ['Enthält NPK-Katalog, alle Projekte, Offerten, Teilrechnungen, Adressen und das Firmenprofil.', 'Comprend le catalogue CAN, tous les projets, offres, situations, adresses et le profil d’entreprise.', 'Includes the NPK catalogue, all projects, offers, progress claims, contacts and company profile.'],
   'Solo Catalogo CPN/BKP (Pulito)': ['Nur NPK/BKP-Katalog (bereinigt)', 'Catalogue CAN/CFC seul (épuré)', 'NPK/BKP catalogue only (clean)'],
@@ -596,7 +596,7 @@ const D: Record<string, [string, string, string]> = {
   'Caposquadra muratore': ['Maurer-Vorarbeiter', 'Chef d’équipe maçon', 'Foreman bricklayer'],
   'CHE-123.456.789 IVA': ['CHE-123.456.789 MWST', 'CHE-123.456.789 TVA', 'CHE-123.456.789 VAT'],
   'Clicca Sfoglia… per scegliere un PDF': ['Durchsuchen… klicken, um ein PDF zu wählen', 'Cliquez sur Parcourir… pour choisir un PDF', 'Click Browse… to choose a PDF'],
-  'Scegli planimetria PDF dal Finder': ['PDF-Plan im Finder wählen', 'Choisir un plan PDF dans le Finder', 'Choose PDF plan in Finder'],
+  'Scegli una planimetria PDF dal computer': ['PDF-Plan vom Computer wählen', 'Choisir un plan PDF sur l’ordinateur', 'Choose a PDF plan from your computer'],
   'Nome tavola (es. Pianta PT)': ['Planname (z. B. Grundriss EG)', 'Nom du plan (p. ex. plan du rez)', 'Sheet name (e.g. ground floor plan)'],
   'Elimina': ['Löschen', 'Supprimer', 'Delete'],
   'Position Inspector': ['Positionsdetails', 'Détails de la position', 'Item inspector'],
@@ -646,7 +646,15 @@ export function setTrLang(l: Lang) {
 export function tr(source: string, ...args: unknown[]): string {
   const i = IDX[current];
   const s = i < 0 ? source.replace(/#\w+$/, '') : (D[source]?.[i] ?? source.replace(/#\w+$/, ''));
-  return args.length ? s.replace(/\{(\d+)\}/g, (_, n) => String(args[+n] ?? '')) : s;
+  const t = osText(s);
+  return args.length ? t.replace(/\{(\d+)\}/g, (_, n) => String(args[+n] ?? '')) : t;
+}
+
+const IS_MAC = /Mac/i.test(navigator.userAgent);
+
+/** Mac key names and app names read wrong on Windows and Linux. */
+export function osText(s: string): string {
+  return IS_MAC ? s : s.replace(/⌘/g, 'Ctrl+').replace(/Metrika\.app/g, 'Metrika').replace(/AirDrop, /g, '');
 }
 
 const LANGS: Lang[] = ['it', 'de', 'fr', 'en'];

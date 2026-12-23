@@ -35,9 +35,7 @@ fn open_file_os(path: &std::path::Path, reveal: bool) {
                 .arg(format!("/select,{}", path.display()))
                 .spawn();
         } else {
-            let _ = Command::new("cmd")
-                .args(["/C", "start", "", &path.display().to_string()])
-                .spawn();
+            let _ = Command::new("explorer").arg(path).spawn();
         }
     }
     #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
