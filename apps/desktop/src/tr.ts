@@ -732,6 +732,15 @@ const D: Record<string, [string, string, string]> = {
   'Inserisci con Kalkulation automatica 4 elementi': ['Mit automatischer Kalkulation einfügen', 'Insérer avec analyse automatique', 'Insert with automatic analysis'],
   '{0} {1} / anno': ['{0} {1} / Jahr', '{0} {1} / an', '{0} {1} / year'],
   '{0} {1} / mese': ['{0} {1} / Monat', '{0} {1} / mois', '{0} {1} / month'],
+  'Regime fiscale:': ['Steuerstatus:', 'Régime fiscal :', 'Tax status:'],
+  'Svizzera / LI (IVA 8.1% incl.)': ['Schweiz / LI (inkl. 8.1% MWST)', 'Suisse / LI (TVA 8.1% incl.)', 'Switzerland / LI (incl. 8.1% VAT)'],
+  'Italia B2B (esente IVA CH · art. 8 LIVA)': ['Italien B2B (CH-MWST-befreit · Art. 8 MWSTG)', 'Italie B2B (exonéré TVA CH · art. 8 LTVA)', 'Italy B2B (CH VAT-exempt · Art. 8 LIVA)'],
+  'UE / Estero B2B (esente IVA CH · art. 8 LIVA)': ['EU / Ausland B2B (CH-MWST-befreit · Art. 8 MWSTG)', 'UE / Étranger B2B (exonéré TVA CH · art. 8 LTVA)', 'EU / Abroad B2B (CH VAT-exempt · Art. 8 LIVA)'],
+  'Privato estero': ['Privatperson Ausland', 'Particulier étranger', 'Private customer abroad'],
+  'Pagamento:': ['Zahlung:', 'Paiement :', 'Payment:'],
+  'Abbonamento annuale (Carta)': ['Jahresabo (Karte)', 'Abonnement annuel (Carte)', 'Annual subscription (Card)'],
+  '1 anno singolo (Carta, senza rinnovo)': ['1 Jahr einmalig (Karte, ohne Verlängerung)', '1 an sans renouvellement (Carte)', '1-year single payment (Card, no renewal)'],
+  'Fattura QR 30 gg (Portale)': ['QR-Rechnung 30 Tage (Portal)', 'Facture QR 30 j. (Portail)', '30-day QR-Bill (Portal)'],
 };
 
 const IDX: Record<Lang, number> = { it: -1, de: 0, fr: 1, en: 2 };

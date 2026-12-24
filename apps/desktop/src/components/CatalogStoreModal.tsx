@@ -61,6 +61,8 @@ export const CatalogStoreModal: React.FC<Props> = ({
 }) => {
   const [tab, setTab] = useState<'store' | 'licenses'>('store');
   const [packFilter, setPackFilter] = useState<'all' | 'free' | 'unlimited' | 'vertical'>('all');
+  const [billingProfile, setBillingProfile] = useState<'CH' | 'IT_B2B' | 'EU_B2B' | 'ABROAD_PRIV'>('CH');
+  const [paymentMode, setPaymentMode] = useState<'subscription' | 'one_time'>('subscription');
   const [catalog, setCatalog] = useState<StoreCatalogResponse | null>(null);
   const [licenses, setLicenses] = useState<OpenCatalogLicense[]>([]);
   const [loading, setLoading] = useState(false);
@@ -193,11 +195,23 @@ export const CatalogStoreModal: React.FC<Props> = ({
       }
 
       // Paid pack -> 0-friction Stripe Checkout in browser + automatic polling & auto-install!
+      const billingCountry =
+        billingProfile === 'CH'
+          ? 'CH'
+          : billingProfile === 'IT_B2B'
+          ? 'IT'
+          : billingProfile === 'EU_B2B'
+          ? 'DE'
+          : null;
+      const billingBusiness = billingProfile === 'IT_B2B' || billingProfile === 'EU_B2B' ? true : billingProfile === 'ABROAD_PRIV' ? false : null;
       const res = await invoke<StoreCheckoutResponse>('store_start_checkout', {
         packSlug: pack.slug,
         email: null,
         companyName: null,
         lang,
+        billingCountry,
+        billingBusiness,
+        paymentMode,
       });
 
       if (res.installed && res.install_report) {
@@ -471,6 +485,61 @@ export const CatalogStoreModal: React.FC<Props> = ({
                     {lbl}
                   </button>
                 ))}
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 8,
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '8px 10px',
+                  borderRadius: 8,
+                  background: 'var(--bg-subtle, rgba(148,163,184,0.08))',
+                  border: '1px solid var(--border-subtle, rgba(148,163,184,0.2))',
+                  fontSize: 11.5,
+                }}
+              >
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{tr('Regime fiscale:')}</span>
+                    <select
+                      className="input"
+                      style={{ padding: '3px 6px', fontSize: 11.5, height: 26 }}
+                      value={billingProfile}
+                      onChange={(e) => setBillingProfile(e.target.value as 'CH' | 'IT_B2B' | 'EU_B2B' | 'ABROAD_PRIV')}
+                    >
+                      <option value="CH">{tr('Svizzera / LI (IVA 8.1% incl.)')}</option>
+                      <option value="IT_B2B">{tr('Italia B2B (esente IVA CH · art. 8 LIVA)')}</option>
+                      <option value="EU_B2B">{tr('UE / Estero B2B (esente IVA CH · art. 8 LIVA)')}</option>
+                      <option value="ABROAD_PRIV">{tr('Privato estero')}</option>
+                    </select>
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{tr('Pagamento:')}</span>
+                    <select
+                      className="input"
+                      style={{ padding: '3px 6px', fontSize: 11.5, height: 26 }}
+                      value={paymentMode}
+                      onChange={(e) => setPaymentMode(e.target.value as 'subscription' | 'one_time')}
+                    >
+                      <option value="subscription">{tr('Abbonamento annuale (Carta)')}</option>
+                      <option value="one_time">{tr('1 anno singolo (Carta, senza rinnovo)')}</option>
+                    </select>
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() =>
+                    invoke('open_external_url', {
+                      url: `${catalog?.store_url || 'https://metrika.homes'}/account/${lang}/licenses/#store`,
+                    })
+                  }
+                >
+                  <ExternalLink size={11} />{' '}{tr('Fattura QR 30 gg (Portale)')}
+                </button>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10 }}>

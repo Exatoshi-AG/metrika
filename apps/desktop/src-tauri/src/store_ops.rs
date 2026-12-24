@@ -350,6 +350,9 @@ pub fn store_start_checkout(
     email: Option<String>,
     company_name: Option<String>,
     lang: Option<String>,
+    billing_country: Option<String>,
+    billing_business: Option<bool>,
+    payment_mode: Option<String>,
 ) -> Result<StoreCheckoutResponse, String> {
     let base = store_base_url();
     let db = open_db()?;
@@ -362,16 +365,33 @@ pub fn store_start_checkout(
         .filter(|s| !s.trim().is_empty())
         .or_else(|| prof.as_ref().map(|p| p.name.clone()).filter(|s| !s.trim().is_empty()))
         .unwrap_or_default();
+    let clean_country = billing_country
+        .map(|s| s.trim().to_ascii_uppercase())
+        .filter(|s| s.len() == 2 && s.chars().all(|c| c.is_ascii_alphabetic()));
+    let clean_mode = match payment_mode.as_deref().map(|s| s.trim()) {
+        Some("one_time") => "one_time",
+        _ => "subscription",
+    };
 
     let url = format!("{base}/api/store/checkout");
+    let mut payload = serde_json::json!({
+        "pack_slug": pack_slug.trim(),
+        "email": effective_email,
+        "company_name": effective_company,
+        "lang": normalize_store_lang(lang),
+        "payment_mode": clean_mode,
+    });
+    if let Some(obj) = payload.as_object_mut() {
+        if let Some(cc) = clean_country {
+            obj.insert("billing_country".into(), serde_json::Value::String(cc));
+        }
+        if let Some(biz) = billing_business {
+            obj.insert("billing_business".into(), serde_json::Value::Bool(biz));
+        }
+    }
     let resp = http_agent()
         .post(&url)
-        .send_json(serde_json::json!({
-            "pack_slug": pack_slug.trim(),
-            "email": effective_email,
-            "company_name": effective_company,
-            "lang": lang.unwrap_or_else(|| "it".into()),
-        }))
+        .send_json(payload)
         .map_err(|e| format!("Connessione allo Store Metrika fallita: {e}"))?;
 
     let v: serde_json::Value = resp
@@ -420,7 +440,7 @@ pub fn store_start_checkout(
         .and_then(|x| x.as_str())
         .map(|s| s.to_string());
 
-    // Zero-friction: open Stripe Checkout directly in the user's native browser (Apple Pay / Card / TWINT)
+    // Zero-friction: open Stripe Checkout directly in the user's native browser (Card / Apple Pay)
     open_browser_url(&checkout_url)?;
 
     Ok(StoreCheckoutResponse {
