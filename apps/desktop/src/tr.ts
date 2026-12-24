@@ -726,7 +726,7 @@ const D: Record<string, [string, string, string]> = {
   'Nessun pack OpenCatalog installato': ['Kein OpenCatalog-Paket installiert', 'Aucun paquet OpenCatalog installé', 'No OpenCatalog package installed'],
   'Installa gratis': ['Installieren Sie kostenlos', 'Installez gratuitement', 'Install for free'],
   'o attiva': ['oder aktivieren Sie', 'ou activez', 'or activate'],
-  'Prezzi CH Pro 2026': ['Preise CH Pro 2026', 'Prix CH Pro 2026', 'Prices CH Pro 2026'],
+  'OpenCatalog CH 2027 Unlimited': ['OpenCatalog CH 2027 Unlimited', 'OpenCatalog CH 2027 Unlimited', 'OpenCatalog CH 2027 Unlimited'],
   'in 1 clic dallo Store!': ['mit 1 Klick im Shop!', 'en 1 clic depuis la boutique !', 'in 1 click from the store!'],
   'Apri Store DB (1-Clic)': ['Katalogshop öffnen', 'Ouvrir la boutique', 'Open store'],
   'Inserisci con Kalkulation automatica 4 elementi': ['Mit automatischer Kalkulation einfügen', 'Insérer avec analyse automatique', 'Insert with automatic analysis'],

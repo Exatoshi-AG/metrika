@@ -344,12 +344,13 @@ pub fn serialize_sia451(doc: &Sia451Document) -> String {
         _ => "3",
     };
     let hdr = format!(
-        "A{date6}CRBX1721              010002      {lang_digit}ACC001              0000000000010000001001        {:<30}{:<15}{:<30}{:<20}{:<20}Metrika 0.3 (Exatoshi AG)",
+        "A{date6}CRBX1721              010002      {lang_digit}ACC001              0000000000010000001001        {:<30}{:<15}{:<30}{:<20}{:<20}Metrika {} (Exatoshi AG)",
         doc.project_name.chars().take(30).collect::<String>(),
         doc.document_number.chars().take(15).collect::<String>(),
         doc.title.chars().take(30).collect::<String>(),
         "Exatoshi AG",
-        "exatoshi.ch"
+        "exatoshi.ch",
+        env!("CARGO_PKG_VERSION")
     );
     lines.push(hdr);
 
@@ -372,8 +373,9 @@ pub fn serialize_sia451(doc: &Sia451Document) -> String {
             ));
         } else {
             lines.push(format!(
-                "C{code}502        {:02}                        1 P+000000000000000++000000000000                  {}",
+                "C{code}502        {:02}                        1 P{sign}{:015}++000000000000                  {}",
                 c.level.saturating_sub(1),
+                num.abs(),
                 c.name
             ));
         }
@@ -388,25 +390,61 @@ pub fn serialize_sia451(doc: &Sia451Document) -> String {
             ch.code, ch.edition_short, ch.name
         ));
     }
+    let ch_word = match doc.language.to_lowercase().as_str() {
+        "de" => "Kapitel",
+        "fr" => "Chapitre",
+        "en" => "Chapter",
+        _ => "Capitolo",
+    };
     for p in &doc.positions {
         if !emitted_chapters.contains(&p.chapter_code) {
             emitted_chapters.insert(p.chapter_code.clone());
             lines.push(format!(
-                "G{:<3} 26                                  1                                                  Capitolo {}",
-                p.chapter_code, p.chapter_code
+                "G{:<3} 26                                  1                                                  {} {}",
+                p.chapter_code, ch_word, p.chapter_code
             ));
         }
         let p6 = p.pos_number.replace('.', "");
-        let first_desc = p.description_lines.first().map(|s| s.as_str()).unwrap_or("");
-        lines.push(format!(
-            "G{:<3}   {:<6}                            2                                                  {}",
-            p.chapter_code, p6, first_desc
-        ));
-        for (li, extra) in p.description_lines.iter().skip(1).enumerate() {
+        let first_desc = if !p.rtype2_text.is_empty() {
+            p.rtype2_text.as_str()
+        } else {
+            p.description_lines.first().map(|s| s.as_str()).unwrap_or("")
+        };
+        if first_desc.is_empty() {
             lines.push(format!(
-                "G{:<3}   {:<6}{:04}                        3                                                  {}",
-                p.chapter_code, p6, 101 + li, extra
+                "G{:<3}   {:<6}                            2",
+                p.chapter_code, p6
             ));
+        } else {
+            for r2_line in first_desc.lines() {
+                lines.push(format!(
+                    "G{:<3}   {:<6}                            2                                                  {}",
+                    p.chapter_code, p6, r2_line
+                ));
+            }
+        }
+        if !p.var_lines.is_empty() {
+            for vl in &p.var_lines {
+                let sub = format!("{:02}{:02}", vl.var_group % 100, vl.line_num % 100);
+                if vl.raw_text.is_empty() {
+                    lines.push(format!(
+                        "G{:<3}   {:<6}{sub}                        3",
+                        p.chapter_code, p6
+                    ));
+                } else {
+                    lines.push(format!(
+                        "G{:<3}   {:<6}{sub}                        3                                                  {}",
+                        p.chapter_code, p6, vl.raw_text
+                    ));
+                }
+            }
+        } else {
+            for (li, extra) in p.description_lines.iter().skip(1).enumerate() {
+                lines.push(format!(
+                    "G{:<3}   {:<6}{:04}                        3                                                  {}",
+                    p.chapter_code, p6, 101 + li, extra
+                ));
+            }
         }
         if let Some(u) = &p.unit {
             let pt = p.price_type.as_deref().unwrap_or("A");
@@ -428,15 +466,30 @@ pub fn serialize_sia451(doc: &Sia451Document) -> String {
                 p6,
                 q_milli.abs()
             ));
-            for (fi, form) in p.formulas.iter().enumerate() {
-                lines.push(format!(
-                    "G{:<3}   {:<6}{:04}                        6 {qt}{q_sign}{:013}                                  {}",
-                    p.chapter_code,
-                    p6,
-                    101 + fi,
-                    q_milli.abs(),
-                    form
-                ));
+            if !p.formula_lines.is_empty() {
+                for (fi, fl) in p.formula_lines.iter().enumerate() {
+                    let fq_milli: i128 = (fl.quantity * dec!(1000)).round_dp(0).try_into().unwrap_or(0);
+                    let fq_sign = if fl.operator.trim() == "-" { '-' } else { '+' };
+                    lines.push(format!(
+                        "G{:<3}   {:<6}{:04}                        6 {qt}{fq_sign}{:013}                                  {}",
+                        p.chapter_code,
+                        p6,
+                        101 + fi,
+                        fq_milli.abs(),
+                        fl.formula
+                    ));
+                }
+            } else {
+                for (fi, form) in p.formulas.iter().enumerate() {
+                    lines.push(format!(
+                        "G{:<3}   {:<6}{:04}                        6 {qt}{q_sign}{:013}                                  {}",
+                        p.chapter_code,
+                        p6,
+                        101 + fi,
+                        q_milli.abs(),
+                        form
+                    ));
+                }
             }
         }
     }
@@ -504,8 +557,78 @@ Z141126041126    010002      010002          0000000000016   -000000000001000000
 
         let serialized = serialize_sia451(&parsed);
         let reparsed = parse_sia451(&serialized).unwrap();
+        assert_eq!(reparsed.positions[0].var_lines.len(), 1);
+        assert_eq!(reparsed.positions[0].var_lines[0].var_group, 5);
+        assert_eq!(reparsed.positions[0].var_lines[0].raw_text, "     Pz");
         assert_eq!(reparsed.positions[1].unit.as_deref(), Some("m"));
         assert_eq!(reparsed.positions[1].quantity, dec!(100.000));
         assert_eq!(reparsed.positions[1].unit_price, dec!(50.00));
+        assert_eq!(reparsed.positions[1].formula_lines.len(), 1);
+        assert_eq!(reparsed.positions[1].formula_lines[0].quantity, dec!(100.000));
+        assert_eq!(reparsed.positions[2].var_lines.len(), 1);
+        assert_eq!(reparsed.positions[2].var_lines[0].var_group, 3);
+        assert_eq!(reparsed.positions[2].var_lines[0].raw_text, "");
+    }
+
+    #[test]
+    fn test_roundtrip_fixed_condition_and_signed_formula_lines() {
+        let mut doc = Sia451Document {
+            project_name: "ZURICH-TEST".into(),
+            document_number: "OF-001".into(),
+            title: "Ausschreibung".into(),
+            language: "de".into(),
+            conditions: vec![
+                Sia451Condition {
+                    level: 1,
+                    name: "Pauschalabzug".into(),
+                    is_percentage: false,
+                    rate_or_amount: dec!(-1250.50),
+                },
+                Sia451Condition {
+                    level: 2,
+                    name: "MWST".into(),
+                    is_percentage: true,
+                    rate_or_amount: dec!(8.10),
+                },
+            ],
+            positions: vec![Sia451Position {
+                chapter_code: "241".into(),
+                pos_number: "111.101".into(),
+                rtype2_text: "Ortbeton Fundament".into(),
+                unit: Some("m3".into()),
+                unit_price: dec!(285.00),
+                quantity: dec!(42.500),
+                formula_lines: vec![
+                    Sia451FormulaLine {
+                        formula: "10*5*1".into(),
+                        quantity: dec!(50.000),
+                        operator: "+".into(),
+                    },
+                    Sia451FormulaLine {
+                        formula: "Aussparung".into(),
+                        quantity: dec!(7.500),
+                        operator: "-".into(),
+                    },
+                ],
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let raw = serialize_sia451(&doc);
+        assert!(raw.contains("Kapitel 241"));
+        assert!(!raw.contains("Metrika 0.3"));
+        let reparsed = parse_sia451(&raw).unwrap();
+        assert_eq!(reparsed.language, "de");
+        let fixed = reparsed.conditions.iter().find(|c| c.name == "Pauschalabzug").unwrap();
+        assert!(!fixed.is_percentage);
+        assert_eq!(fixed.rate_or_amount, dec!(-1250.50));
+        let fls = &reparsed.positions[0].formula_lines;
+        assert_eq!(fls.len(), 2);
+        assert_eq!(fls[0].quantity, dec!(50.000));
+        assert_eq!(fls[0].operator, "+");
+        assert_eq!(fls[1].quantity, dec!(7.500));
+        assert_eq!(fls[1].operator, "-");
+        doc.language = "fr".into();
+        assert!(serialize_sia451(&doc).contains("Chapitre 241"));
     }
 }

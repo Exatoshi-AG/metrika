@@ -313,7 +313,7 @@ export const SplitCpnPane: React.FC<Props> = ({
                 <ShoppingBag size={26} className="ic-emerald" />
                 <div style={{ fontWeight: 700, fontSize: 12.5 }}>{tr('Nessun pack OpenCatalog installato')}</div>
                 <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
-                  {tr('Installa gratis')}{' '}<strong>Metrika OpenCatalog CH Starter</strong>{' '}{tr('o attiva')}{' '}<strong>{tr('Prezzi CH Pro 2026')}</strong>{' '}{tr('in 1 clic dallo Store!')}
+                  {tr('Installa gratis')}{' '}<strong>Metrika OpenCatalog CH Starter</strong>{' '}{tr('o attiva')}{' '}<strong>{tr('OpenCatalog CH 2027 Unlimited')}</strong>{' '}{tr('in 1 clic dallo Store!')}
                 </div>
                 {onOpenStore && (
                   <button className="btn btn-primary btn-sm" onClick={onOpenStore}>
