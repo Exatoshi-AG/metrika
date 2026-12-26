@@ -1064,7 +1064,7 @@ export function App() {
         <div className="ribbon-tabs-row">
           <div className="ribbon-tabs">
             <button className="brand-tab" onClick={() => { setModuleTab('workspace'); setRibbonTab('home'); }}>
-              METRIKA 0.4.0
+              METRIKA 0.4.1
             </button>
             <button className={`ribbon-tab ${ribbonTab === 'home' ? 'active' : ''}`} onClick={() => switchRibbon('home')}>
               {tr('Elaborazione')}

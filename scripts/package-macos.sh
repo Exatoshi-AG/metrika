@@ -2,6 +2,11 @@
 # ==============================================================================
 # Metrika — Public macOS Packager (.app + .dmg + .pkg)
 # Supports both Apple Silicon (aarch64) and Intel Mac (x86_64).
+# Optional Apple Developer signing & notarization (eliminates Gatekeeper warnings):
+#   APPLE_SIGN_IDENTITY="Developer ID Application: Exatoshi AG (TEAMID)"
+#   APPLE_INSTALLER_IDENTITY="Developer ID Installer: Exatoshi AG (TEAMID)"
+#   APPLE_NOTARY_PROFILE="metrika-notary"   # created via: xcrun notarytool store-credentials
+#   REQUIRE_NOTARIZATION=1                  # fail instead of falling back to ad-hoc
 # ZERO copyrighted CRB catalogs · ZERO private client data
 #
 # Usage:
@@ -12,7 +17,7 @@ set -euo pipefail
 
 export COPYFILE_DISABLE=1
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="0.4.0"
+VERSION="0.4.1"
 ARCH="aarch64"
 
 while [ $# -gt 0 ]; do
@@ -20,6 +25,14 @@ while [ $# -gt 0 ]; do
     --arch)
       ARCH="${2:-aarch64}"
       shift 2
+      ;;
+    --out-dir)
+      OUT_DIR="${2:-}"
+      shift 2
+      ;;
+    --desktop)
+      OUT_DIR="$HOME/Desktop"
+      shift
       ;;
     *)
       echo "Unknown option: $1" >&2
@@ -51,8 +64,16 @@ fi
 APP="$BUNDLE_DIR/macos/Metrika.app"
 DMG_OUT="$BUNDLE_DIR/dmg/Metrika_${VERSION}_${ARCH}.dmg"
 PKG_OUT="$BUNDLE_DIR/dmg/Metrika_${VERSION}_${ARCH}.pkg"
-DESKTOP_DMG="$HOME/Desktop/Metrika_${VERSION}_${ARCH}.dmg"
-DESKTOP_PKG="$HOME/Desktop/Metrika_${VERSION}_${ARCH}.pkg"
+if [ -z "${OUT_DIR:-}" ]; then
+  if [ -n "${CI:-}" ]; then
+    OUT_DIR="$HOME/Desktop"
+  else
+    OUT_DIR="$ROOT/dist/releases/v${VERSION}"
+  fi
+fi
+mkdir -p "$OUT_DIR"
+DESKTOP_DMG="$OUT_DIR/Metrika_${VERSION}_${ARCH}.dmg"
+DESKTOP_PKG="$OUT_DIR/Metrika_${VERSION}_${ARCH}.pkg"
 APPLICATIONS_APP="/Applications/Metrika.app"
 
 if [ ! -d "$APP" ]; then
@@ -96,13 +117,34 @@ for bin in "$APP/Contents/MacOS/typst" "$APP/Contents/MacOS/metrika-mcp" "$APP/C
   fi
 done
 
+ENTITLEMENTS="$ROOT/apps/desktop/src-tauri/entitlements.plist"
+SIGN_ID="${APPLE_SIGN_IDENTITY:-}"
+INSTALLER_ID="${APPLE_INSTALLER_IDENTITY:-}"
+NOTARY_PROFILE="${APPLE_NOTARY_PROFILE:-}"
+
+if [ "${REQUIRE_NOTARIZATION:-0}" = "1" ]; then
+  if [ -z "$SIGN_ID" ] || [ -z "$INSTALLER_ID" ] || [ -z "$NOTARY_PROFILE" ]; then
+    echo "ERROR: REQUIRE_NOTARIZATION=1 requires APPLE_SIGN_IDENTITY, APPLE_INSTALLER_IDENTITY and APPLE_NOTARY_PROFILE." >&2
+    exit 1
+  fi
+fi
+
 echo "==> 2. Clearing extended attributes & properly sealing macOS code signature"
 xattr -cr "$APP" 2>/dev/null || true
 
-for bin in "$APP/Contents/MacOS/typst" "$APP/Contents/MacOS/metrika-mcp" "$APP/Contents/MacOS/metrika" "$APP/Contents/MacOS/metrika-desktop"; do
-  codesign --force --sign - "$bin"
-done
-codesign --force --deep --sign - --identifier "ch.exatoshi.metrika" "$APP"
+if [ -n "$SIGN_ID" ]; then
+  echo "    Signing with Developer ID (Hardened Runtime + Timestamp): $SIGN_ID"
+  for bin in "$APP/Contents/MacOS/typst" "$APP/Contents/MacOS/metrika-mcp" "$APP/Contents/MacOS/metrika" "$APP/Contents/MacOS/metrika-desktop"; do
+    codesign --force --options runtime --timestamp --entitlements "$ENTITLEMENTS" --sign "$SIGN_ID" "$bin"
+  done
+  codesign --force --options runtime --timestamp --entitlements "$ENTITLEMENTS" --sign "$SIGN_ID" --identifier "ch.exatoshi.metrika" "$APP"
+else
+  echo "    WARNING: APPLE_SIGN_IDENTITY not set — using local ad-hoc signature (will show Gatekeeper prompt on other Macs)."
+  for bin in "$APP/Contents/MacOS/typst" "$APP/Contents/MacOS/metrika-mcp" "$APP/Contents/MacOS/metrika" "$APP/Contents/MacOS/metrika-desktop"; do
+    codesign --force --sign - "$bin"
+  done
+  codesign --force --deep --sign - --identifier "ch.exatoshi.metrika" "$APP"
+fi
 
 echo "==> 3. Verifying bundle signature (strict)"
 codesign --verify --deep --strict --verbose=2 "$APP"
@@ -113,12 +155,8 @@ trap 'rm -rf "$STAGE"' EXIT
 ditto --norsrc --noextattr "$APP" "$STAGE/Metrika.app"
 ln -s /Applications "$STAGE/Applications"
 
-mkdir -p "$BUNDLE_DIR/dmg"
-rm -f "$DMG_OUT" "$DESKTOP_DMG" "$PKG_OUT" "$DESKTOP_PKG" \
-      "$HOME/Desktop/Metrika_0.3.0_aarch64.dmg" \
-      "$HOME/Desktop/Metrika_0.3.1_aarch64.dmg" \
-      "$HOME/Desktop/Metrika_0.3.2_aarch64.dmg" \
-      "$HOME/Desktop/Metrika_0.3.2_aarch64.pkg"
+mkdir -p "$BUNDLE_DIR/dmg" "$OUT_DIR"
+rm -f "$DMG_OUT" "$DESKTOP_DMG" "$PKG_OUT" "$DESKTOP_PKG"
 
 hdiutil create \
   -volname "Metrika ${VERSION} (${ARCH})" \
@@ -129,6 +167,17 @@ hdiutil create \
   "$DMG_OUT"
 
 hdiutil verify "$DMG_OUT"
+if [ -n "$SIGN_ID" ]; then
+  echo "==> 4b. Signing DMG with Developer ID"
+  codesign --force --timestamp --sign "$SIGN_ID" "$DMG_OUT"
+  if [ -n "$NOTARY_PROFILE" ]; then
+    echo "==> 4c. Notarizing & stapling DMG via Apple notarytool ($NOTARY_PROFILE)"
+    xcrun notarytool submit "$DMG_OUT" --keychain-profile "$NOTARY_PROFILE" --wait
+    xcrun stapler staple "$DMG_OUT"
+    xcrun stapler validate "$DMG_OUT"
+    spctl -a -t open --context context:primary-signature -v "$DMG_OUT"
+  fi
+fi
 cp -f "$DMG_OUT" "$DESKTOP_DMG"
 xattr -cr "$DMG_OUT" "$DESKTOP_DMG" 2>/dev/null || true
 
@@ -211,11 +260,24 @@ cat > "$PKG_WORK/distribution.xml" <<XML
 </installer-gui-script>
 XML
 
-productbuild \
-  --distribution "$PKG_WORK/distribution.xml" \
-  --resources "$PKG_WORK/res" \
-  --package-path "$PKG_WORK" \
-  "$PKG_OUT"
+PRODUCTBUILD_ARGS=(
+  --distribution "$PKG_WORK/distribution.xml"
+  --resources "$PKG_WORK/res"
+  --package-path "$PKG_WORK"
+)
+if [ -n "$INSTALLER_ID" ]; then
+  echo "==> 5b. Signing .pkg with Developer ID Installer: $INSTALLER_ID"
+  PRODUCTBUILD_ARGS+=(--sign "$INSTALLER_ID" --timestamp)
+fi
+productbuild "${PRODUCTBUILD_ARGS[@]}" "$PKG_OUT"
+
+if [ -n "$INSTALLER_ID" ] && [ -n "$NOTARY_PROFILE" ]; then
+  echo "==> 5c. Notarizing & stapling .pkg via Apple notarytool ($NOTARY_PROFILE)"
+  xcrun notarytool submit "$PKG_OUT" --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "$PKG_OUT"
+  xcrun stapler validate "$PKG_OUT"
+  spctl -a -vv -t install "$PKG_OUT"
+fi
 
 cp -f "$PKG_OUT" "$DESKTOP_PKG"
 xattr -cr "$PKG_OUT" "$DESKTOP_PKG" 2>/dev/null || true

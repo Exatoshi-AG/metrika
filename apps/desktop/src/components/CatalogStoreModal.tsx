@@ -460,7 +460,7 @@ export const CatalogStoreModal: React.FC<Props> = ({
               >
                 <span>
                   <ShieldCheck size={13} className="ic-emerald" style={{ verticalAlign: -2, marginRight: 4 }} />
-                  {tr('100% originale Exatoshi AG & Open Data · firma crittografica Ed25519 · funziona 100% offline dopo l\'installazione · IVA CH 8.1% inclusa.')}
+                  {tr('100% originale Exatoshi AG · firma Ed25519 · licenza aziendale (0 seats, 4 lingue, agenti AI inclusi) · rimborso motivato entro 14 gg.')}
                 </span>
                 <button type="button" className="btn btn-sm" disabled={loading} onClick={refreshStore}>
                   <RefreshCw size={12} /> {loading ? tr('Aggiornamento…') : tr('Aggiorna')}
@@ -525,7 +525,7 @@ export const CatalogStoreModal: React.FC<Props> = ({
                       onChange={(e) => setPaymentMode(e.target.value as 'subscription' | 'one_time')}
                     >
                       <option value="subscription">{tr('Abbonamento annuale (Carta)')}</option>
-                      <option value="one_time">{tr('1 anno singolo (Carta, senza rinnovo)')}</option>
+                      <option value="one_time">{tr('1 anno singolo (Carta / TWINT, senza rinnovo)')}</option>
                     </select>
                   </label>
                 </div>
@@ -534,11 +534,11 @@ export const CatalogStoreModal: React.FC<Props> = ({
                   className="btn btn-sm"
                   onClick={() =>
                     invoke('open_external_url', {
-                      url: `${catalog?.store_url || 'https://metrika.homes'}/account/${lang}/licenses/#store`,
+                      url: `${catalog?.store_url || 'https://metrika.homes'}/account/${lang}/licenses/`,
                     })
                   }
                 >
-                  <ExternalLink size={11} />{' '}{tr('Fattura QR 30 gg (Portale)')}
+                  <ExternalLink size={11} />{' '}{tr('Area clienti (Portale)')}
                 </button>
               </div>
 
@@ -636,7 +636,7 @@ export const CatalogStoreModal: React.FC<Props> = ({
                           </div>
                           {!isFree && (
                             <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-                              {p.vat_included ? tr('IVA 8.1% incl. · agg. trimestrali') : tr('+ IVA 8.1%')}
+                              {p.vat_included ? tr('Licenza aziendale (0 seats) · IVA 8.1% incl.') : tr('Licenza aziendale (0 seats) · + IVA 8.1%')}
                             </div>
                           )}
                         </div>
@@ -823,7 +823,7 @@ export const CatalogStoreModal: React.FC<Props> = ({
 
         <div className="modal-foot">
           <span style={{ marginRight: 'auto', fontSize: 11, color: 'var(--text-muted)' }}>
-            {tr('Pagamenti sicuri')}{' '}<strong>Stripe (Exatoshi AG, Lugano)</strong>{' '}{tr('· Carta, Apple Pay, Google Pay, Link, SEPA.')}
+            {tr('Pagamenti sicuri')}{' '}<strong>Stripe (Exatoshi AG, Lugano)</strong>{' '}{tr('· Carta, TWINT (1 anno), Apple Pay, Google Pay · Rimborso motivato 14 gg.')}
           </span>
           <button type="button" className="btn" onClick={onClose}>
             {tr('Chiudi')}

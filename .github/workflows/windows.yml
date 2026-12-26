@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 env:
   TYPST_VERSION: '0.15.1'
@@ -41,6 +42,27 @@ jobs:
           Copy-Item target/release/metrika.exe "$b/metrika-x86_64-pc-windows-msvc.exe"
           '{"bundle":{"externalBin":["binaries/typst","binaries/metrika-mcp","binaries/metrika"]}}' | Set-Content apps/desktop/src-tauri/tauri.ci.conf.json -Encoding ascii
 
+      - name: Azure login for Artifact Signing (when configured)
+        if: ${{ secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_SIGNING_ENDPOINT != '' }}
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign bundled sidecars (typst, metrika-mcp, metrika)
+        if: ${{ secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_SIGNING_ENDPOINT != '' }}
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\apps\desktop\src-tauri\binaries
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
       - name: Installer
         working-directory: apps/desktop
         run: |
@@ -49,6 +71,27 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           New-Item -ItemType Directory -Force ../../out | Out-Null
           Copy-Item src-tauri/target/release/bundle/nsis/*.exe ../../out/
+
+      - name: Sign Windows NSIS installer via Azure Artifact Signing
+        if: ${{ secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_SIGNING_ENDPOINT != '' }}
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\out
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Verify Authenticode signature (when signed)
+        if: ${{ secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_SIGNING_ENDPOINT != '' }}
+        run: |
+          $setup = (Get-ChildItem out/*-setup.exe)[0].FullName
+          $sig = Get-AuthenticodeSignature $setup
+          Write-Host "Signature status: $($sig.Status) · Subject: $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid') { throw "Invalid Authenticode signature: $($sig.Status)" }
 
       - name: Install silently and check the files
         run: |

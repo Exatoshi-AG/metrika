@@ -739,8 +739,12 @@ const D: Record<string, [string, string, string]> = {
   'Privato estero': ['Privatperson Ausland', 'Particulier étranger', 'Private customer abroad'],
   'Pagamento:': ['Zahlung:', 'Paiement :', 'Payment:'],
   'Abbonamento annuale (Carta)': ['Jahresabo (Karte)', 'Abonnement annuel (Carte)', 'Annual subscription (Card)'],
-  '1 anno singolo (Carta, senza rinnovo)': ['1 Jahr einmalig (Karte, ohne Verlängerung)', '1 an sans renouvellement (Carte)', '1-year single payment (Card, no renewal)'],
-  'Fattura QR 30 gg (Portale)': ['QR-Rechnung 30 Tage (Portal)', 'Facture QR 30 j. (Portail)', '30-day QR-Bill (Portal)'],
+  '1 anno singolo (Carta / TWINT, senza rinnovo)': ['1 Jahr einmalig (Karte / TWINT, ohne Verlängerung)', '1 an unique (Carte / TWINT, sans renouvellement)', '1 single year (Card / TWINT, no renewal)'],
+  'Area clienti (Portale)': ['Kundenkonto (Portal)', 'Espace client (Portail)', 'Customer account (Portal)'],
+  '100% originale Exatoshi AG · firma Ed25519 · licenza aziendale (0 seats, 4 lingue, agenti AI inclusi) · rimborso motivato entro 14 gg.': ['100% original Exatoshi AG · Ed25519-Signatur · Firmenlizenz (0 Seats, 4 Sprachen, KI-Agenten inklusive) · Rückerstattung aus berechtigtem Grund innert 14 Tagen.', '100% original Exatoshi AG · signature Ed25519 · licence entreprise (0 seat, 4 langues, agents IA inclus) · remboursement motivé sous 14 jours.', '100% original Exatoshi AG · Ed25519 signed · company license (0 seats, 4 languages, AI agents included) · justified refund within 14 days.'],
+  'Licenza aziendale (0 seats) · IVA 8.1% incl.': ['Firmenlizenz (0 Seats) · inkl. 8.1% MWST', 'Licence entreprise (0 seat) · TVA 8.1% incl.', 'Company license (0 seats) · 8.1% VAT incl.'],
+  'Licenza aziendale (0 seats) · + IVA 8.1%': ['Firmenlizenz (0 Seats) · + 8.1% MWST', 'Licence entreprise (0 seat) · + TVA 8.1%', 'Company license (0 seats) · + 8.1% VAT'],
+  '· Carta, TWINT (1 anno), Apple Pay, Google Pay · Rimborso motivato 14 gg.': ['· Karte, TWINT (1 Jahr), Apple Pay, Google Pay · Rückerstattung begründet 14 Tage.', '· Carte, TWINT (1 an), Apple Pay, Google Pay · Remboursement motivé 14 j.', '· Card, TWINT (1 yr), Apple Pay, Google Pay · 14-day justified refund.'],
 };
 
 const IDX: Record<Lang, number> = { it: -1, de: 0, fr: 1, en: 2 };
