@@ -214,7 +214,7 @@ mod tests {
             is_alternative: false, variant_group: None, description: "Recinzione".into(),
             unit: Some("m".into()), quantity: dec!(10), quantity_measured: dec!(10),
             unit_price: dec!(50), amount: dec!(500), vat_code: "1".into(),
-            bkp_code: Some("211".into()), ecodevis_code: None,
+            bkp_code: Some("211".into()), eccc_code: None, ecodevis_code: None,
             price_type: "A".into(), quantity_type: "A".into(),
             quantity_contract: dec!(10), quantity_previous: dec!(0), remark: None, sort_order: 1,
         }];

@@ -20,6 +20,8 @@ pub struct DbStats {
     pub cpn_chapters_installed: i64,
     pub cpn_positions_indexed: i64,
     pub bkp_entries: i64,
+    #[serde(default)]
+    pub eccc_entries: i64,
     pub post_codes: i64,
     pub projects: i64,
     pub documents: i64,
@@ -86,6 +88,7 @@ impl MetrikaDb {
             cpn_chapters_installed: count("SELECT COUNT(*) FROM cpn_chapters WHERE installed = 1")?,
             cpn_positions_indexed: count("SELECT COUNT(*) FROM cpn_positions")?,
             bkp_entries: count("SELECT COUNT(*) FROM bkp_entries")?,
+            eccc_entries: count("SELECT COUNT(*) FROM eccc_entries").unwrap_or(0),
             post_codes: count("SELECT COUNT(*) FROM post_codes")?,
             projects: count("SELECT COUNT(*) FROM projects")?,
             documents: count("SELECT COUNT(*) FROM documents")?,
@@ -199,8 +202,8 @@ impl MetrikaDb {
                 self.conn.execute(
                     "INSERT INTO document_positions
                      (document_id, chapter_id, chapter_code, pos_number, line_type, is_reserve, is_alternative,
-                      description, unit, quantity, quantity_measured, unit_price, amount, vat_code, bkp_code, sort_order)
-                     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16)",
+                      description, unit, quantity, quantity_measured, unit_price, amount, vat_code, bkp_code, eccc_code, sort_order)
+                     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17)",
                     params![
                         doc_id,
                         ch_id,
@@ -217,6 +220,7 @@ impl MetrikaDb {
                         v["amount"].as_str().unwrap_or("0.00"),
                         v["vat_code"].as_str().unwrap_or("1"),
                         v["bkp_code"].as_str(),
+                        v["eccc_code"].as_str(),
                         v["sort_order"].as_i64().unwrap_or(9999),
                     ],
                 )?;
@@ -283,9 +287,9 @@ impl MetrikaDb {
                         self.conn.execute(
                             "INSERT INTO document_positions
                              (document_id, chapter_id, chapter_code, pos_number, line_type, is_reserve, is_alternative, variant_group,
-                              description, unit, quantity, quantity_measured, unit_price, amount, vat_code, bkp_code, ecodevis_code,
+                              description, unit, quantity, quantity_measured, unit_price, amount, vat_code, bkp_code, eccc_code, ecodevis_code,
                               price_type, quantity_type, quantity_contract, quantity_previous, remark, sort_order)
-                             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23)",
+                             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24)",
                             params![
                                 doc_id,
                                 ch_id,
@@ -303,6 +307,7 @@ impl MetrikaDb {
                                 p["amount"].as_str().unwrap_or("0.00"),
                                 p["vat_code"].as_str().unwrap_or("1"),
                                 p["bkp_code"].as_str(),
+                                p["eccc_code"].as_str(),
                                 p["ecodevis_code"].as_str(),
                                 p["price_type"].as_str().unwrap_or("A"),
                                 p["quantity_type"].as_str().unwrap_or("A"),
@@ -811,7 +816,7 @@ impl MetrikaDb {
             "SELECT id, document_id, chapter_id, chapter_code, pos_number, line_type, is_reserve,
                     is_alternative, variant_group, description, unit, quantity, quantity_measured,
                     unit_price, amount, vat_code, bkp_code, ecodevis_code,
-                    price_type, quantity_type, quantity_contract, quantity_previous, remark, sort_order
+                    price_type, quantity_type, quantity_contract, quantity_previous, remark, sort_order, eccc_code
              FROM document_positions WHERE document_id = ?1 ORDER BY sort_order, id",
         )?;
         let positions = pos_stmt
@@ -834,6 +839,7 @@ impl MetrikaDb {
                     amount: dec_from(&r.get::<_, String>(14)?),
                     vat_code: r.get(15)?,
                     bkp_code: r.get(16)?,
+                    eccc_code: r.get(24)?,
                     ecodevis_code: r.get(17)?,
                     price_type: r.get::<_, Option<String>>(18)?.unwrap_or_else(|| "A".into()),
                     quantity_type: r.get::<_, Option<String>>(19)?.unwrap_or_else(|| "A".into()),
@@ -1058,17 +1064,17 @@ impl MetrikaDb {
     }
 
     pub fn delete_position(&self, actor: &str, position_id: i64) -> Result<DocumentTotals> {
-        let row: (i64, String, String, String, i64, i64, String, Option<String>, String, String, String, String, String, Option<String>, i64) =
+        let row: (i64, String, String, String, i64, i64, String, Option<String>, String, String, String, String, String, Option<String>, Option<String>, i64) =
             self.conn.query_row(
                 "SELECT document_id, chapter_code, pos_number, line_type, is_reserve, is_alternative,
-                        description, unit, quantity, quantity_measured, unit_price, amount, vat_code, bkp_code, sort_order
+                        description, unit, quantity, quantity_measured, unit_price, amount, vat_code, bkp_code, eccc_code, sort_order
                  FROM document_positions WHERE id = ?1",
                 [position_id],
                 |r| {
                     Ok((
                         r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?,
                         r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?,
-                        r.get(12)?, r.get(13)?, r.get(14)?,
+                        r.get(12)?, r.get(13)?, r.get(14)?, r.get(15)?,
                     ))
                 },
             )?;
@@ -1088,7 +1094,8 @@ impl MetrikaDb {
             "amount": row.11,
             "vat_code": row.12,
             "bkp_code": row.13,
-            "sort_order": row.14
+            "eccc_code": row.14,
+            "sort_order": row.15
         })
         .to_string();
         self.conn.execute("DELETE FROM document_positions WHERE id = ?1", [position_id])?;

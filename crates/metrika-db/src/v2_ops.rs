@@ -969,14 +969,14 @@ impl MetrikaDb {
                 "INSERT INTO document_positions
                  (document_id, chapter_id, chapter_code, pos_number, line_type, is_reserve, is_alternative,
                   variant_group, description, unit, quantity, quantity_measured, unit_price, amount,
-                  vat_code, bkp_code, ecodevis_code, price_type, quantity_type, quantity_contract, quantity_previous, remark, sort_order)
-                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23)",
+                  vat_code, bkp_code, eccc_code, ecodevis_code, price_type, quantity_type, quantity_contract, quantity_previous, remark, sort_order)
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24)",
                 params![
                     new_doc.id, ch_id, &p.chapter_code, &p.pos_number, &p.line_type,
                     if p.is_reserve { 1 } else { 0 }, if p.is_alternative { 1 } else { 0 },
                     p.variant_group.as_deref(), &p.description, p.unit.as_deref(),
                     p.quantity.to_string(), p.quantity_measured.to_string(), p.unit_price.to_string(), p.amount.to_string(),
-                    &p.vat_code, p.bkp_code.as_deref(), p.ecodevis_code.as_deref(),
+                    &p.vat_code, p.bkp_code.as_deref(), p.eccc_code.as_deref(), p.ecodevis_code.as_deref(),
                     &p.price_type, &p.quantity_type, q_contract.to_string(), q_prev.to_string(),
                     p.remark.as_deref(), p.sort_order
                 ],
@@ -1185,7 +1185,7 @@ impl MetrikaDb {
                     continue;
                 }
             }
-            self.add_position(
+            let added = self.add_position(
                 actor,
                 dst_document_id,
                 &p.chapter_code,
@@ -1198,6 +1198,12 @@ impl MetrikaDb {
                 p.unit_price,
                 p.bkp_code.as_deref(),
             )?;
+            if let Some(ec) = p.eccc_code.as_deref() {
+                self.conn.execute(
+                    "UPDATE document_positions SET eccc_code = ?1 WHERE id = ?2",
+                    params![ec, added.id],
+                )?;
+            }
             count += 1;
         }
         self.resort_document_positions(dst_document_id)?;

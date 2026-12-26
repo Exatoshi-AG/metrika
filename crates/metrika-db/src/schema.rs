@@ -96,6 +96,23 @@ CREATE TABLE IF NOT EXISTS bkp_entries (
 );
 CREATE INDEX IF NOT EXISTS idx_bkp_code_lang ON bkp_entries(code, language);
 
+CREATE TABLE IF NOT EXISTS eccc_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    standard TEXT NOT NULL,
+    code TEXT NOT NULL,
+    level INTEGER NOT NULL,
+    parent_code TEXT,
+    name_it TEXT NOT NULL,
+    name_de TEXT NOT NULL,
+    name_fr TEXT NOT NULL,
+    name_en TEXT NOT NULL,
+    ref_unit TEXT,
+    bkp_hint TEXT,
+    UNIQUE(standard, code)
+);
+CREATE INDEX IF NOT EXISTS idx_eccc_std_code ON eccc_entries(standard, code);
+CREATE INDEX IF NOT EXISTS idx_eccc_std_parent ON eccc_entries(standard, parent_code);
+
 CREATE TABLE IF NOT EXISTS cpn_chapters (
     id INTEGER PRIMARY KEY,
     code TEXT NOT NULL,
@@ -488,10 +505,14 @@ pub fn init_schema(conn: &Connection) -> Result<()> {
     ensure_column(conn, "document_positions", "quantity_contract", "TEXT NOT NULL DEFAULT '0.000'")?;
     ensure_column(conn, "document_positions", "quantity_previous", "TEXT NOT NULL DEFAULT '0.000'")?;
     ensure_column(conn, "document_positions", "remark", "TEXT")?;
+    ensure_column(conn, "document_positions", "eccc_code", "TEXT")?;
+    ensure_column(conn, "open_catalog_items", "eccc_code", "TEXT")?;
+
+    crate::eccc::seed_eccc_entries(conn)?;
 
     conn.execute("INSERT OR IGNORE INTO company_profile (id) VALUES (1)", [])?;
     conn.execute(
-        "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '3')",
+        "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '4')",
         [],
     )?;
     Ok(())

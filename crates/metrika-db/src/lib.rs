@@ -1,8 +1,10 @@
+pub mod eccc;
 pub mod open_catalog;
 pub mod repo;
 pub mod schema;
 pub mod v2_ops;
 
+pub use eccc::*;
 pub use open_catalog::*;
 pub use repo::*;
 pub use schema::*;

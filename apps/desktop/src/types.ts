@@ -115,6 +115,7 @@ export interface DocumentPosition {
   amount: string;
   vat_code: string;
   bkp_code?: string | null;
+  eccc_code?: string | null;
   ecodevis_code?: string | null;
   price_type: string;
   quantity_type: string;
@@ -222,6 +223,43 @@ export interface CostControlBudget {
   billed_chf: string;
   forecast_chf: string;
   variance_chf: string;
+}
+
+export interface EcccEntry {
+  code: string;
+  standard: string;
+  level: number;
+  parent_code?: string | null;
+  name: string;
+  name_it: string;
+  name_de: string;
+  name_fr: string;
+  name_en: string;
+  ref_unit?: string | null;
+  bkp_hint?: string | null;
+}
+
+export interface EcccSummaryRow {
+  code: string;
+  main_group: string;
+  level: number;
+  name: string;
+  ref_unit?: string | null;
+  position_count: number;
+  explicit_count: number;
+  mapped_count: number;
+  total_chf: string;
+  share_pct: string;
+}
+
+export interface EcccSummaryReport {
+  standard: string;
+  scope: string;
+  scope_id: number;
+  total_chf: string;
+  total_positions: number;
+  groups: EcccSummaryRow[];
+  elements: EcccSummaryRow[];
 }
 
 export interface SituationLineProgress {

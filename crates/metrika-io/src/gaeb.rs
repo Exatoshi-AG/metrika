@@ -528,7 +528,7 @@ mod tests {
             description: "Bewehrungsstahl B500B, Durchmesser 18-26 mm".into(),
             unit: Some("kg".into()), quantity: dec!(8000), quantity_measured: dec!(8000),
             unit_price: dec!(3.35), amount: dec!(26800), vat_code: "1".into(),
-            bkp_code: Some("211".into()), ecodevis_code: None,
+            bkp_code: Some("211".into()), eccc_code: None, ecodevis_code: None,
             price_type: "A".into(), quantity_type: "A".into(),
             quantity_contract: dec!(8000), quantity_previous: dec!(0),
             remark: None, sort_order: 1,

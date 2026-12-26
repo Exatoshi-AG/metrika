@@ -291,7 +291,7 @@ mod tests {
             description: "Voce demo".into(), unit: Some("m".into()),
             quantity: qty, quantity_measured: qty,
             unit_price: price, amount: dec!(0), vat_code: "1".into(),
-            bkp_code: Some("211".into()), ecodevis_code: None,
+            bkp_code: Some("211".into()), eccc_code: None, ecodevis_code: None,
             price_type: pt.into(), quantity_type: qt.into(),
             quantity_contract: qty, quantity_previous: dec!(0), remark: None,
             sort_order: id,

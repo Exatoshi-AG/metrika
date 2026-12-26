@@ -7,6 +7,7 @@ import {
   PRICE_TYPES,
   QUANTITY_TYPES,
   type DocumentPosition,
+  type EcccEntry,
   type MeasurementLine,
   type SavedPriceAnalysis,
 } from '../types';
@@ -48,6 +49,8 @@ export const PositionDrawer: React.FC<Props> = ({
   const [qty, setQty] = useState(position.quantity);
   const [price, setPrice] = useState(position.unit_price);
   const [bkp, setBkp] = useState(position.bkp_code ?? '');
+  const [eccc, setEccc] = useState(position.eccc_code ?? '');
+  const [ecccOptions, setEcccOptions] = useState<EcccEntry[]>([]);
   const [priceType, setPriceType] = useState(position.price_type || 'A');
   const [quantityType, setQuantityType] = useState(position.quantity_type || 'A');
   const [posRemark, setPosRemark] = useState(position.remark ?? '');
@@ -80,6 +83,7 @@ export const PositionDrawer: React.FC<Props> = ({
     setQty(position.quantity);
     setPrice(position.unit_price);
     setBkp(position.bkp_code ?? '');
+    setEccc(position.eccc_code ?? '');
     setPriceType(position.price_type || 'A');
     setQuantityType(position.quantity_type || 'A');
     setPosRemark(position.remark ?? '');
@@ -105,6 +109,12 @@ export const PositionDrawer: React.FC<Props> = ({
       })
       .catch(() => {});
   }, [position.id]);
+
+  useEffect(() => {
+    invoke<EcccEntry[]>('search_eccc', { query: '', standard: null, level: null, lang, limit: 200 })
+      .then(setEcccOptions)
+      .catch(() => {});
+  }, [lang]);
 
   useEffect(() => {
     if (!formula.trim()) {
@@ -136,6 +146,12 @@ export const PositionDrawer: React.FC<Props> = ({
         quantityType,
         remark: posRemark,
       });
+      if ((eccc.trim() || null) !== (position.eccc_code ?? null)) {
+        await invoke('set_position_eccc', {
+          positionId: position.id,
+          ecccCode: eccc.trim() || null,
+        });
+      }
       if (isAlt !== position.is_alternative) {
         await invoke('set_position_alternative', {
           positionId: position.id,
@@ -332,7 +348,7 @@ export const PositionDrawer: React.FC<Props> = ({
               />
             </div>
 
-            <div className="grid-3">
+            <div className="grid-2">
               <div className="field">
                 <label>{t.qty}</label>
                 <input className="input mono" disabled={!editable} value={qty} onChange={(e) => setQty(e.target.value)} />
@@ -341,9 +357,30 @@ export const PositionDrawer: React.FC<Props> = ({
                 <label>{t.price} (CHF)</label>
                 <input className="input mono" disabled={!editable} value={price} onChange={(e) => setPrice(e.target.value)} />
               </div>
+            </div>
+
+            <div className="grid-2">
               <div className="field">
                 <label>{t.bkp}</label>
                 <input className="input mono" disabled={!editable} value={bkp} onChange={(e) => setBkp(e.target.value)} placeholder={tr('es. 211')} />
+              </div>
+              <div className="field">
+                <label>{tr('eCCC / eBKP (SN 506 511)')}</label>
+                <input
+                  className="input mono"
+                  list="eccc-datalist"
+                  disabled={!editable}
+                  value={eccc}
+                  onChange={(e) => setEccc(e.target.value)}
+                  placeholder={tr('auto da BKP · es. C2.1')}
+                />
+                <datalist id="eccc-datalist">
+                  {ecccOptions.map((o) => (
+                    <option key={`${o.standard}-${o.code}`} value={o.code}>
+                      {o.standard} · {o.code} {o.name}
+                    </option>
+                  ))}
+                </datalist>
               </div>
             </div>
 

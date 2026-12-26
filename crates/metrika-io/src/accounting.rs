@@ -427,7 +427,7 @@ mod tests {
             description: "Acciaio B500B".into(), unit: Some("kg".into()),
             quantity: dec!(2000), quantity_measured: dec!(2000),
             unit_price: dec!(5.00), amount: dec!(10000.00), vat_code: "1".into(),
-            bkp_code: Some("211".into()), ecodevis_code: None,
+            bkp_code: Some("211".into()), eccc_code: None, ecodevis_code: None,
             price_type: "A".into(), quantity_type: "A".into(),
             quantity_contract: dec!(2000), quantity_previous: dec!(0),
             remark: None, sort_order: 1,

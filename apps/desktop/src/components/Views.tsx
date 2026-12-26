@@ -20,6 +20,7 @@ import {
   type AncestorInsertResult,
   type CommandLogEntry,
   type CostControlBudget,
+  type EcccSummaryReport,
   type CpnChapterSummary,
   type CpnPositionHit,
   type DocumentSummary,
@@ -349,7 +350,9 @@ export const CostControlView: React.FC<{
   onNotify: (msg: string, isError?: boolean) => void;
 }> = ({ lang, projectId, onNotify }) => {
   const t = I18N[lang];
+  const [costMode, setCostMode] = useState<'bkp' | 'eCCC-E' | 'eCCC-GC'>('bkp');
   const [rows, setRows] = useState<CostControlBudget[]>([]);
+  const [ecccReport, setEcccReport] = useState<EcccSummaryReport | null>(null);
   const [bkpCode, setBkpCode] = useState('');
   const [desc, setDesc] = useState('');
   const [budget, setBudget] = useState('');
@@ -358,6 +361,15 @@ export const CostControlView: React.FC<{
     if (!projectId) return;
     try {
       setRows(await invoke<CostControlBudget[]>('list_cost_control', { projectId }));
+      if (costMode !== 'bkp') {
+        setEcccReport(
+          await invoke<EcccSummaryReport>('project_eccc_summary', {
+            projectId,
+            standard: costMode,
+            lang,
+          })
+        );
+      }
     } catch (e) {
       onNotify(trErr(e), true);
     }
@@ -365,7 +377,7 @@ export const CostControlView: React.FC<{
 
   useEffect(() => {
     load();
-  }, [projectId]);
+  }, [projectId, costMode, lang]);
 
   const syncDocs = async () => {
     if (!projectId) return;
@@ -409,14 +421,107 @@ export const CostControlView: React.FC<{
   return (
     <div className="page-pad">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <TrendingUp size={16} />
-          <strong>{t.costControl}{' '}{tr('(CCC / BKP)')}</strong>
+          <strong>{t.costControl}</strong>
+          <div style={{ display: 'flex', gap: 4 }}>
+            {(
+              [
+                ['bkp', tr('CCC / BKP')],
+                ['eCCC-E', tr('eCCC-E / eBKP-H (Edilizia)')],
+                ['eCCC-GC', tr('eCCC-GC / eBKP-T (Genio civile)')],
+              ] as const
+            ).map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                className={`pill ${costMode === k ? 'active' : ''}`}
+                onClick={() => setCostMode(k)}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
         </div>
-        <button className="btn btn-primary" disabled={!projectId} onClick={syncDocs}>
-          <RefreshCw size={13} /> {t.syncFromDocs}
+        <button className="btn btn-primary" disabled={!projectId} onClick={costMode === 'bkp' ? syncDocs : load}>
+          <RefreshCw size={13} /> {costMode === 'bkp' ? t.syncFromDocs : tr('Aggiorna')}
         </button>
       </div>
+
+      {costMode !== 'bkp' ? (
+        <>
+          <div className="kpi-grid">
+            <div className="card card-pad">
+              <div className="metric-label">{tr('Standard elemento')}</div>
+              <div className="mono metric-val">{costMode === 'eCCC-E' ? 'SN 506 511 · eCCC-E' : 'SN 506 512 · eCCC-GC'}</div>
+            </div>
+            <div className="card card-pad">
+              <div className="metric-label">{tr('Totale per elementi (netto)')}</div>
+              <div className="mono metric-val">CHF {formatChf(ecccReport?.total_chf || '0')}</div>
+            </div>
+            <div className="card card-pad">
+              <div className="metric-label">{tr('Posizioni classificate')}</div>
+              <div className="mono metric-val">{ecccReport?.total_positions ?? 0}</div>
+            </div>
+          </div>
+
+          <div className="card card-scroll">
+            <table className="cpn-table">
+              <thead>
+                <tr>
+                  <th style={{ width: 90 }}>{tr('Codice')}</th>
+                  <th>{tr('Gruppo / Elemento')}</th>
+                  <th style={{ width: 70 }}>{tr('Un. rif.')}</th>
+                  <th className="num" style={{ width: 90 }}>{tr('Posizioni')}</th>
+                  <th className="num" style={{ width: 135 }}>{tr('Totale CHF')}</th>
+                  <th className="num" style={{ width: 90 }}>{tr('Quota %')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(ecccReport?.groups || []).map((g) => (
+                  <React.Fragment key={`grp-${g.code}`}>
+                    <tr style={{ background: 'var(--bg-subtle, rgba(29,78,216,0.06))', fontWeight: 700 }}>
+                      <td className="mono">{g.code}</td>
+                      <td>{g.name}</td>
+                      <td className="mono">{g.ref_unit || '—'}</td>
+                      <td className="num mono">{g.position_count}</td>
+                      <td className="num mono">{formatChf(g.total_chf)}</td>
+                      <td className="num mono">{g.share_pct}%</td>
+                    </tr>
+                    {(ecccReport?.elements || [])
+                      .filter((el) => el.main_group === g.code && el.code !== g.code)
+                      .map((el) => (
+                        <tr key={`el-${el.code}`}>
+                          <td className="mono" style={{ paddingLeft: 20 }}>{el.code}</td>
+                          <td>
+                            {el.name}{' '}
+                            {el.mapped_count > 0 && (
+                              <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+                                ({tr('auto da BKP')}: {el.mapped_count})
+                              </span>
+                            )}
+                          </td>
+                          <td className="mono">{el.ref_unit || '—'}</td>
+                          <td className="num mono">{el.position_count}</td>
+                          <td className="num mono">{formatChf(el.total_chf)}</td>
+                          <td className="num mono">{el.share_pct}%</td>
+                        </tr>
+                      ))}
+                  </React.Fragment>
+                ))}
+                {(!ecccReport || ecccReport.groups.length === 0) && (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 20 }}>
+                      {tr('Nessuna posizione trovata nei documenti del progetto per la classificazione eCCC.')}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : (
+        <>
 
       <div className="kpi-grid">
         <div className="card card-pad">
@@ -495,6 +600,8 @@ export const CostControlView: React.FC<{
           </tbody>
         </table>
       </div>
+        </>
+      )}
     </div>
   );
 };

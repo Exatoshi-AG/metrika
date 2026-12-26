@@ -138,7 +138,7 @@ export const SetupCenterModal: React.FC<{
     try {
       const st = await invoke<McpSetupStatus>('install_mcp_clients', { targets });
       setMcpStatus(st);
-      onNotify(tr('Server MCP Metrika (60 tool) configurato automaticamente!'));
+      onNotify(tr('Server MCP Metrika (63 tool) configurato automaticamente!'));
     } catch (e) {
       onNotify(trErr(e), true);
     } finally {
@@ -402,7 +402,7 @@ export const SetupCenterModal: React.FC<{
           {tab === 'mcp' && (
             <div className="setup-cards">
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-                {tr('Collega con')}{' '}<strong>{tr('1 clic')}</strong>{' '}{tr('il server locale')}{' '}<strong>{tr('Metrika MCP (60 tool JSON-RPC 2.0)')}</strong> {tr('a#mcp')} <strong>{tr('Antigravity, ChatGPT Desktop & Codex, Claude Desktop, Claude Code e Cursor')}</strong>{' '}{tr('per creare offerte, cercare nel CPN 2026 e generare PDF + QR-Bill in autonomia.')}{' '}<em>{tr('(Dopo il collegamento, riavvia ChatGPT/Claude per attivare i 60 tool.)')}</em>
+                {tr('Collega con')}{' '}<strong>{tr('1 clic')}</strong>{' '}{tr('il server locale')}{' '}<strong>{tr('Metrika MCP (63 tool JSON-RPC 2.0)')}</strong> {tr('a#mcp')} <strong>{tr('Antigravity, ChatGPT Desktop & Codex, Claude Desktop, Claude Code e Cursor')}</strong>{' '}{tr('per creare offerte, cercare nel CPN 2026 e generare PDF + QR-Bill in autonomia.')}{' '}<em>{tr('(Dopo il collegamento, riavvia ChatGPT/Claude per attivare i 63 tool.)')}</em>
               </div>
 
               <div className="card card-pad" style={{ background: 'var(--bg-canvas)', fontSize: 11.5 }}>

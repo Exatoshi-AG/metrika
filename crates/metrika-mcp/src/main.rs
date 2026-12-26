@@ -172,6 +172,45 @@ fn tool_definitions() -> Value {
             }
         },
         {
+            "name": "eccc_search",
+            "description": "Search Swiss element-based cost codes SN 506 511 (eCCC-E / eBKP-H) and SN 506 512 (eCCC-GC / eBKP-T) in IT/DE/FR/EN.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": { "type": "string", "default": "" },
+                    "standard": { "type": "string", "description": "eCCC-E (eBKP-H) or eCCC-GC (eBKP-T); omit for both" },
+                    "level": { "type": "integer", "description": "1 (main group), 2 (element group), or 3 (sub-element)" },
+                    "lang": { "type": "string", "default": "it" },
+                    "limit": { "type": "integer", "default": 40 }
+                }
+            }
+        },
+        {
+            "name": "position_set_eccc",
+            "description": "Assign or clear an explicit Swiss eCCC-E / eCCC-GC (eBKP-H/T) element code on a document position.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["position_id"],
+                "properties": {
+                    "position_id": { "type": "integer" },
+                    "eccc_code": { "type": "string", "description": "e.g. C2.1, D5.1, E2.1, F1.1, G2.2 — omit or empty to reset to BKP auto-mapping" }
+                }
+            }
+        },
+        {
+            "name": "document_eccc_summary",
+            "description": "Aggregate a document or project cost breakdown by Swiss SN 506 511 (eCCC-E / eBKP-H) or SN 506 512 (eCCC-GC / eBKP-T) element groups, auto-mapping classic BKP/MTK codes where eccc_code is unset.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "document_id": { "type": "integer", "description": "Document ID to summarize (provide document_id or project_id)" },
+                    "project_id": { "type": "integer", "description": "Project ID to summarize across active contracts/offers" },
+                    "standard": { "type": "string", "default": "eCCC-E", "description": "eCCC-E (eBKP-H) or eCCC-GC (eBKP-T)" },
+                    "lang": { "type": "string", "default": "it" }
+                }
+            }
+        },
+        {
             "name": "project_list",
             "description": "List all construction projects in Metrika.",
             "inputSchema": { "type": "object", "properties": {} }
@@ -980,6 +1019,30 @@ fn dispatch_tool(db: &mut MetrikaDb, db_path_str: &str, name: &str, args: &Value
             let lang = args.get("lang").and_then(|v| v.as_str());
             let limit = args.get("limit").and_then(|v| v.as_i64()).unwrap_or(20);
             Ok(serde_json::to_value(db.search_bkp(q, lang, limit)?)?)
+        }
+        "eccc_search" => {
+            let q = args.get("query").and_then(|v| v.as_str()).unwrap_or("");
+            let std = args.get("standard").and_then(|v| v.as_str());
+            let lvl = args.get("level").and_then(|v| v.as_i64()).map(|n| n as i32);
+            let lang = args.get("lang").and_then(|v| v.as_str()).unwrap_or("it");
+            let limit = args.get("limit").and_then(|v| v.as_i64()).unwrap_or(40);
+            Ok(serde_json::to_value(db.search_eccc(q, std, lvl, lang, limit)?)?)
+        }
+        "position_set_eccc" => {
+            let pid = args.get("position_id").and_then(|v| v.as_i64()).ok_or_else(|| anyhow!("missing position_id"))?;
+            let code = args.get("eccc_code").and_then(|v| v.as_str());
+            Ok(serde_json::to_value(db.set_position_eccc("mcp", pid, code)?)?)
+        }
+        "document_eccc_summary" => {
+            let std = args.get("standard").and_then(|v| v.as_str());
+            let lang = args.get("lang").and_then(|v| v.as_str()).unwrap_or("it");
+            if let Some(did) = args.get("document_id").and_then(|v| v.as_i64()) {
+                Ok(serde_json::to_value(db.document_eccc_summary(did, std, lang)?)?)
+            } else if let Some(pid) = args.get("project_id").and_then(|v| v.as_i64()) {
+                Ok(serde_json::to_value(db.project_eccc_summary(pid, std, lang)?)?)
+            } else {
+                Err(anyhow!("Provide document_id or project_id"))
+            }
         }
         "project_list" => Ok(serde_json::to_value(db.list_projects()?)?),
         "project_create" => {

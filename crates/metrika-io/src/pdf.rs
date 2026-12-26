@@ -1931,7 +1931,7 @@ mod tests {
             description: "- Posizione personalizzata = test // nota".into(),
             unit: Some("up".into()), quantity: dec!(1), quantity_measured: dec!(1),
             unit_price: dec!(1000), amount: dec!(1000), vat_code: "1".into(),
-            bkp_code: Some("211".into()), ecodevis_code: None,
+            bkp_code: Some("211".into()), eccc_code: None, ecodevis_code: None,
             price_type: "A".into(), quantity_type: "A".into(),
             quantity_contract: dec!(1), quantity_previous: dec!(0), remark: None, sort_order: 1,
         }];

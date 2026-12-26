@@ -649,6 +649,64 @@ fn sync_cost_control(project_id: i64) -> Result<Vec<CostControlBudget>, String> 
         .map_err(|e| e.to_string())
 }
 
+// ==================== eCCC-E / eCCC-GC (SN 506 511 / 506 512) ====================
+
+#[tauri::command]
+fn search_eccc(
+    query: Option<String>,
+    standard: Option<String>,
+    level: Option<i32>,
+    lang: Option<String>,
+    limit: Option<i64>,
+) -> Result<Vec<EcccEntry>, String> {
+    let (db, _) = open_db()?;
+    db.search_eccc(
+        query.as_deref().unwrap_or(""),
+        standard.as_deref(),
+        level,
+        lang.as_deref().unwrap_or("it"),
+        limit.unwrap_or(100),
+    )
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn set_position_eccc(position_id: i64, eccc_code: Option<String>) -> Result<DocumentPosition, String> {
+    let (db, _) = open_db()?;
+    db.set_position_eccc("user", position_id, eccc_code.as_deref())
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn document_eccc_summary(
+    document_id: i64,
+    standard: Option<String>,
+    lang: Option<String>,
+) -> Result<EcccSummaryReport, String> {
+    let (db, _) = open_db()?;
+    db.document_eccc_summary(
+        document_id,
+        standard.as_deref(),
+        lang.as_deref().unwrap_or("it"),
+    )
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn project_eccc_summary(
+    project_id: i64,
+    standard: Option<String>,
+    lang: Option<String>,
+) -> Result<EcccSummaryReport, String> {
+    let (db, _) = open_db()?;
+    db.project_eccc_summary(
+        project_id,
+        standard.as_deref(),
+        lang.as_deref().unwrap_or("it"),
+    )
+    .map_err(|e| e.to_string())
+}
+
 // ==================== REGIE REPORTS ====================
 
 #[tauri::command]
@@ -1302,6 +1360,10 @@ fn main() {
             list_cost_control,
             upsert_cost_control,
             sync_cost_control,
+            search_eccc,
+            set_position_eccc,
+            document_eccc_summary,
+            project_eccc_summary,
             list_regie_reports,
             create_regie_report,
             add_regie_line,

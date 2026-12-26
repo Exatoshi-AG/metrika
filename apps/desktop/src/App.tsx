@@ -1431,7 +1431,7 @@ export function App() {
                 <div className="ribbon-group-body">
                   <button className="r-tile active" onClick={() => setModuleTab('agentLog')}>
                     <History size={20} className="ic-purple" />
-                    <span>{tr('Log Agente')}<br />(60 MCP)</span>
+                    <span>{tr('Log Agente')}<br />(63 MCP)</span>
                   </button>
                   <button className="r-tile" onClick={handleUndo}>
                     <RotateCcw size={20} className="ic-amber" />

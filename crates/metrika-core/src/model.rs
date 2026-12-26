@@ -288,6 +288,8 @@ pub struct DocumentPosition {
     pub amount: Decimal,
     pub vat_code: String,
     pub bkp_code: Option<String>,
+    #[serde(default)]
+    pub eccc_code: Option<String>,
     pub ecodevis_code: Option<String>,
     /// SIA 451 PriceType: A=Computo, F=Fisso, G=Globale, I=Incluso, K=Gratuito, N=Non offerto, P=Forfettario, R=Regia
     #[serde(default = "default_price_type")]
@@ -546,4 +548,48 @@ pub struct PdfTakeoffMeasurement {
     pub value: Decimal,
     pub unit: String,
     pub formula: String,
+}
+
+/// Swiss SN 506 511 (eCCC-E / eBKP-H) & SN 506 512 (eCCC-GC / eBKP-T) element-based cost entry.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EcccEntry {
+    pub code: String,
+    /// "eCCC-E" (Edilizia / eBKP-H, SN 506 511) or "eCCC-GC" (Genio civile / eBKP-T, SN 506 512)
+    pub standard: String,
+    pub level: i32,
+    pub parent_code: Option<String>,
+    pub name: String,
+    pub name_it: String,
+    pub name_de: String,
+    pub name_fr: String,
+    pub name_en: String,
+    pub ref_unit: Option<String>,
+    pub bkp_hint: Option<String>,
+}
+
+/// Element-level cost aggregation row for eCCC-E / eCCC-GC reporting & IfA18 export.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EcccSummaryRow {
+    pub code: String,
+    pub main_group: String,
+    pub level: i32,
+    pub name: String,
+    pub ref_unit: Option<String>,
+    pub position_count: i64,
+    pub explicit_count: i64,
+    pub mapped_count: i64,
+    pub total_chf: Decimal,
+    pub share_pct: Decimal,
+}
+
+/// Full eCCC-E / eCCC-GC cost breakdown for a document or project.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EcccSummaryReport {
+    pub standard: String,
+    pub scope: String,
+    pub scope_id: i64,
+    pub total_chf: Decimal,
+    pub total_positions: i64,
+    pub groups: Vec<EcccSummaryRow>,
+    pub elements: Vec<EcccSummaryRow>,
 }
