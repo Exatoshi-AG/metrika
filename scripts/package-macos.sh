@@ -208,23 +208,23 @@ write_pages() { # lang, intro, local-first line, catalogue line, done title, don
   printf '<!DOCTYPE html><html><head><meta charset="utf-8">%s</head><body><h1>%s</h1><p>%s</p><p>%s</p></body></html>' \
     "$css" "$5" "$6" "$7" > "$dir/conclusion.html"
 }
-write_pages it "Suite svizzera open source per preventivi, offerte, computi 2D, situazioni di cantiere, SIA 451 / IfA18 CRBX, GAEB e polizze SIX QR-Bill." \
-  "<strong>100% locale e offline</strong>, con motore PDF, Catalog Store OpenCatalog CH e server MCP a 60 tool per agenti AI inclusi." \
+write_pages it "Suite svizzera open source per preventivi, offerte, computi 2D, situazioni di cantiere, SIA 451 / IfA18 CRBX, eCCC-E/eCCC-GC, GAEB e polizze SIX QR-Bill." \
+  "<strong>100% locale e offline</strong>, con motore PDF, Catalog Store OpenCatalog CH e server MCP a 63 tool per agenti AI inclusi." \
   "Al primo avvio installi gratis OpenCatalog CH dallo Store DB, importi i tuoi cataloghi ufficiali CRB (<code>.crbx</code>) o un pacchetto <code>.metrikadb</code>, oppure apri il progetto demo." \
   "Installazione completata" "Metrika è pronta in <code>/Applications/Metrika.app</code>." \
   "Da <strong>Setup &amp; DB</strong> colleghi i tuoi agenti AI con 1 clic."
-write_pages de "Schweizer Open-Source-Suite für Kalkulation, Offerten, 2D-Ausmass, Teilrechnungen, SIA 451 / IfA18 CRBX, GAEB und SIX QR-Rechnungen." \
-  "<strong>100% lokal und offline</strong>, PDF-Engine, OpenCatalog CH Store und 60-Tool MCP-Server für KI-Agenten inbegriffen." \
+write_pages de "Schweizer Open-Source-Suite für Kalkulation, Offerten, 2D-Ausmass, Teilrechnungen, SIA 451 / IfA18 CRBX, eBKP-H/eBKP-T, GAEB und SIX QR-Rechnungen." \
+  "<strong>100% lokal und offline</strong>, PDF-Engine, OpenCatalog CH Store und 63-Tool MCP-Server für KI-Agenten inbegriffen." \
   "Beim ersten Start installieren Sie OpenCatalog CH aus dem Store, importieren Ihre CRB-Kataloge (<code>.crbx</code>) oder ein <code>.metrikadb</code>-Paket, oder öffnen das Demoprojekt." \
   "Installation abgeschlossen" "Metrika ist bereit unter <code>/Applications/Metrika.app</code>." \
   "Unter <strong>Setup &amp; DB</strong> verbinden Sie Ihre KI-Agenten mit 1 Klick."
-write_pages fr "Suite suisse open source pour devis, offres, métrés 2D, situations de chantier, SIA 451 / IfA18 CRBX, GAEB et QR-factures SIX." \
-  "<strong>100% locale et hors ligne</strong>, moteur PDF, Store OpenCatalog CH et serveur MCP à 60 outils pour agents IA inclus." \
+write_pages fr "Suite suisse open source pour devis, offres, métrés 2D, situations de chantier, SIA 451 / IfA18 CRBX, eCCC-Bât/eCCC-GC, GAEB et QR-factures SIX." \
+  "<strong>100% locale et hors ligne</strong>, moteur PDF, Store OpenCatalog CH et serveur MCP à 63 outils pour agents IA inclus." \
   "Au premier démarrage, installez OpenCatalog CH depuis le Store, importez vos catalogues CRB (<code>.crbx</code>) ou un paquet <code>.metrikadb</code>, ou ouvrez le projet de démonstration." \
   "Installation terminée" "Metrika est prête dans <code>/Applications/Metrika.app</code>." \
   "Depuis <strong>Configuration &amp; BD</strong>, connectez vos agents IA en 1 clic."
-write_pages en "Swiss open-source suite for estimates, offers, 2D takeoff, progress claims, SIA 451 / IfA18 CRBX, GAEB and SIX QR-bills." \
-  "<strong>100% local and offline</strong>, with PDF engine, OpenCatalog CH Store and 60-tool MCP server for AI agents included." \
+write_pages en "Swiss open-source suite for estimates, offers, 2D takeoff, progress claims, SIA 451 / IfA18 CRBX, eBKP-H/eCCC-E, GAEB and SIX QR-bills." \
+  "<strong>100% local and offline</strong>, with PDF engine, OpenCatalog CH Store and 63-tool MCP server for AI agents included." \
   "On first start, install OpenCatalog CH from the in-app Store, import your CRB catalogues (<code>.crbx</code>) or a <code>.metrikadb</code> package, or open the demo project." \
   "Installation complete" "Metrika is ready in <code>/Applications/Metrika.app</code>." \
   "Connect your AI agents in 1 click from <strong>Setup &amp; DB</strong>."
