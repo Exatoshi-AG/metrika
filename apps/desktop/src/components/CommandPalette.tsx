@@ -121,7 +121,7 @@ export const CommandPalette: React.FC<Props> = ({
       });
       await onInserted();
       onNotify(
-        `+${item.mtk_code} (CHF ${res.computed_unit_price}/${item.unit}${openCanton ? ` · ${openCanton}` : ''} · Kalkulation auto)`
+        `+${item.mtk_code} (${res.currency || item.currency || 'CHF'} ${res.computed_unit_price}/${item.unit}${openCanton ? ` · ${openCanton}` : ''} · Kalkulation auto)`
       );
     } catch (e) {
       onNotify(String(e), true);
@@ -208,21 +208,21 @@ export const CommandPalette: React.FC<Props> = ({
               aria-label={tr('Fattore regionale — 26 Cantoni CH, 16 Bundesländer DE, 20 Regioni IT')}
             >
               <option value="">Base (1.00×)</option>
-              <optgroup label="CH · 26 Cantoni">
+              <optgroup label={tr('CH · 26 Cantoni')}>
                 {SWISS_26_CANTONS.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.code} ({c.factor.toFixed(2)}×)
                   </option>
                 ))}
               </optgroup>
-              <optgroup label="DE · 16 Bundesländer">
+              <optgroup label={tr('DE · 16 Bundesländer')}>
                 {DE_16_BUNDESLAENDER.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.code} ({c.factor.toFixed(2)}×)
                   </option>
                 ))}
               </optgroup>
-              <optgroup label="IT · 20 Regioni">
+              <optgroup label={tr('IT · 20 Regioni')}>
                 {IT_20_REGIONI.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.code} ({c.factor.toFixed(2)}×)
@@ -287,7 +287,7 @@ export const CommandPalette: React.FC<Props> = ({
                           {it.mtk_code}
                         </span>
                         <span className="mono" style={{ fontSize: 11, fontWeight: 700 }}>
-                          CHF {it.price_median_chf} / {it.unit}
+                          {it.currency || 'CHF'} {it.price_median_chf} / {it.unit}
                         </span>
                       </div>
                       <div style={{ fontSize: 12, color: 'var(--text-primary)', marginTop: 2 }}>{title}</div>
@@ -301,7 +301,7 @@ export const CommandPalette: React.FC<Props> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <span className="tag-ok mono">{selectedOpen.mtk_code}</span>
                       <span className="mono" style={{ fontWeight: 700 }}>
-                        CHF {selectedOpen.price_min_chf} – {selectedOpen.price_median_chf} – {selectedOpen.price_max_chf} / {selectedOpen.unit}
+                        {selectedOpen.currency || 'CHF'} {selectedOpen.price_min_chf} – {selectedOpen.price_median_chf} – {selectedOpen.price_max_chf} / {selectedOpen.unit}
                       </span>
                     </div>
                     <div style={{ fontWeight: 700, fontSize: 13 }}>{selectedOpen.title_it}</div>
@@ -309,14 +309,14 @@ export const CommandPalette: React.FC<Props> = ({
                       {selectedOpen.description_it}
                     </div>
                     <div className="card card-pad mono" style={{ fontSize: 11, background: 'var(--bg-canvas)' }}>
-                      {tr('Kalkulation 4 elem.:')}{' '}{selectedOpen.labor_hours}h × CHF {selectedOpen.labor_rate_chf}{' '}{tr('· Mat. CHF')}{' '}{selectedOpen.material_cost_chf}{' '}{tr('· Macch. CHF')}{' '}{selectedOpen.equipment_cost_chf}{' '}{tr('· Utile')}{' '}{selectedOpen.risk_profit_pct}%
+                      {tr('Kalkulation 4 elem.:')}{' '}{selectedOpen.labor_hours}h × {selectedOpen.currency || 'CHF'} {selectedOpen.labor_rate_chf}{' '}· Mat. {selectedOpen.currency || 'CHF'}{' '}{selectedOpen.material_cost_chf}{' '}· Macch. {selectedOpen.currency || 'CHF'}{' '}{selectedOpen.equipment_cost_chf}{' '}{tr('· Utile')}{' '}{selectedOpen.risk_profit_pct}%
                     </div>
                     <div style={{ marginTop: 'auto', display: 'flex', gap: 6 }}>
                       <button className="btn btn-sm" disabled={!documentId} onClick={() => insertOpenHit(selectedOpen, 'min')}>
                         Min ({selectedOpen.price_min_chf})
                       </button>
                       <button className="btn btn-primary btn-sm" style={{ flex: 1, justifyContent: 'center' }} disabled={!documentId} onClick={() => insertOpenHit(selectedOpen, 'median')}>
-                        <Plus size={13} />{' '}{tr('Inserisci Mediana (CHF')}{' '}{selectedOpen.price_median_chf})
+                        <Plus size={13} />{' '}{tr('Mediana')} ({selectedOpen.currency || 'CHF'} {selectedOpen.price_median_chf})
                       </button>
                       <button className="btn btn-sm" disabled={!documentId} onClick={() => insertOpenHit(selectedOpen, 'max')}>
                         Max ({selectedOpen.price_max_chf})

@@ -142,7 +142,7 @@ pub fn calculate_document_totals(
     for p in positions.iter_mut() {
         let is_priced = matches!(
             p.line_type.as_str(),
-            "cpn" | "reserve_r" | "free" | "regie"
+            "cpn" | "reserve_r" | "free" | "regie" | "open_catalog"
         );
         if !is_priced || is_price_type_zero(&p.price_type) {
             p.amount = Decimal::ZERO;

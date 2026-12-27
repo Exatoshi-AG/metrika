@@ -1023,25 +1023,39 @@ fn dispatch_tool(db: &mut MetrikaDb, db_path_str: &str, name: &str, args: &Value
         "eccc_search" => {
             let q = args.get("query").and_then(|v| v.as_str()).unwrap_or("");
             let std = args.get("standard").and_then(|v| v.as_str());
-            let lvl = args.get("level").and_then(|v| v.as_i64()).map(|n| n as i32);
+            let lvl = match args.get("level") {
+                None | Some(Value::Null) => None,
+                Some(v) => {
+                    let n = v.as_i64().ok_or_else(|| anyhow!("level must be an integer 1..=3"))?;
+                    if !(1..=3).contains(&n) {
+                        return Err(anyhow!("level must be between 1 and 3"));
+                    }
+                    Some(n as i32)
+                }
+            };
             let lang = args.get("lang").and_then(|v| v.as_str()).unwrap_or("it");
-            let limit = args.get("limit").and_then(|v| v.as_i64()).unwrap_or(40);
+            let limit = args.get("limit").and_then(|v| v.as_i64()).unwrap_or(100);
             Ok(serde_json::to_value(db.search_eccc(q, std, lvl, lang, limit)?)?)
         }
         "position_set_eccc" => {
             let pid = args.get("position_id").and_then(|v| v.as_i64()).ok_or_else(|| anyhow!("missing position_id"))?;
-            let code = args.get("eccc_code").and_then(|v| v.as_str());
+            let code = match args.get("eccc_code") {
+                None | Some(Value::Null) => None,
+                Some(Value::String(s)) => Some(s.as_str()),
+                Some(_) => return Err(anyhow!("eccc_code must be a string or null")),
+            };
             Ok(serde_json::to_value(db.set_position_eccc("mcp", pid, code)?)?)
         }
         "document_eccc_summary" => {
             let std = args.get("standard").and_then(|v| v.as_str());
             let lang = args.get("lang").and_then(|v| v.as_str()).unwrap_or("it");
-            if let Some(did) = args.get("document_id").and_then(|v| v.as_i64()) {
-                Ok(serde_json::to_value(db.document_eccc_summary(did, std, lang)?)?)
-            } else if let Some(pid) = args.get("project_id").and_then(|v| v.as_i64()) {
-                Ok(serde_json::to_value(db.project_eccc_summary(pid, std, lang)?)?)
-            } else {
-                Err(anyhow!("Provide document_id or project_id"))
+            let did = args.get("document_id").and_then(|v| v.as_i64());
+            let pid = args.get("project_id").and_then(|v| v.as_i64());
+            match (did, pid) {
+                (Some(_), Some(_)) => Err(anyhow!("Provide either document_id or project_id, not both")),
+                (Some(d), None) => Ok(serde_json::to_value(db.document_eccc_summary(d, std, lang)?)?),
+                (None, Some(p)) => Ok(serde_json::to_value(db.project_eccc_summary(p, std, lang)?)?),
+                (None, None) => Err(anyhow!("Provide document_id or project_id")),
             }
         }
         "project_list" => Ok(serde_json::to_value(db.list_projects()?)?),
@@ -1313,7 +1327,7 @@ fn dispatch_tool(db: &mut MetrikaDb, db_path_str: &str, name: &str, args: &Value
             let pid = args.get("project_id").and_then(|v| v.as_i64()).ok_or_else(|| anyhow!("missing project_id"))?;
             let bkp = args.get("bkp_code").and_then(|v| v.as_str()).ok_or_else(|| anyhow!("missing bkp_code"))?;
             let desc = args.get("description").and_then(|v| v.as_str()).ok_or_else(|| anyhow!("missing description"))?;
-            let budget = dec_arg(args, "budget_chf", dec!(0));
+            let budget = opt_dec_arg(args, "budget_chf").ok_or_else(|| anyhow!("missing or invalid budget_chf"))?;
             let awarded = dec_arg(args, "awarded_chf", dec!(0));
             let vars = dec_arg(args, "variations_chf", dec!(0));
             let billed = dec_arg(args, "billed_chf", dec!(0));
@@ -1655,15 +1669,24 @@ fn dispatch_tool(db: &mut MetrikaDb, db_path_str: &str, name: &str, args: &Value
             let lang = args.get("lang").and_then(|v| v.as_str()).unwrap_or("it");
             let tier = args.get("price_tier").and_then(|v| v.as_str()).unwrap_or("median");
             let region = args.get("region_code").and_then(|v| v.as_str());
-            let qty = args
-                .get("quantity")
-                .and_then(|v| v.as_str().map(|s| s.to_string()).or_else(|| v.as_f64().map(|f| f.to_string())))
-                .and_then(|s| Decimal::from_str(s.trim()).ok())
-                .unwrap_or(Decimal::ZERO);
-            let custom_up = args
-                .get("custom_unit_price")
-                .and_then(|v| v.as_str().map(|s| s.to_string()).or_else(|| v.as_f64().map(|f| f.to_string())))
-                .and_then(|s| Decimal::from_str(s.trim()).ok());
+            let qty = match args.get("quantity") {
+                None | Some(Value::Null) => Decimal::ZERO,
+                Some(v) => {
+                    let s = v.as_str().map(|x| x.to_string()).or_else(|| v.as_f64().map(|f| f.to_string()))
+                        .ok_or_else(|| anyhow!("invalid quantity"))?;
+                    let norm = s.trim().replace('\'', "").replace('’', "").replace(',', ".");
+                    Decimal::from_str(&norm).map_err(|_| anyhow!("invalid quantity: {s}"))?
+                }
+            };
+            let custom_up = match args.get("custom_unit_price") {
+                None | Some(Value::Null) => None,
+                Some(v) => {
+                    let s = v.as_str().map(|x| x.to_string()).or_else(|| v.as_f64().map(|f| f.to_string()))
+                        .ok_or_else(|| anyhow!("invalid custom_unit_price"))?;
+                    let norm = s.trim().replace('\'', "").replace('’', "").replace(',', ".");
+                    Some(Decimal::from_str(&norm).map_err(|_| anyhow!("invalid custom_unit_price: {s}"))?)
+                }
+            };
             Ok(serde_json::to_value(db.add_open_catalog_item_to_document(
                 "mcp", did, iid, lang, tier, region, qty, custom_up,
             )?)?)

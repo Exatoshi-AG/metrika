@@ -358,17 +358,24 @@ export const CostControlView: React.FC<{
   const [budget, setBudget] = useState('');
 
   const load = async () => {
-    if (!projectId) return;
+    if (!projectId) {
+      setRows([]);
+      setEcccReport(null);
+      return;
+    }
     try {
       setRows(await invoke<CostControlBudget[]>('list_cost_control', { projectId }));
       if (costMode !== 'bkp') {
-        setEcccReport(
-          await invoke<EcccSummaryReport>('project_eccc_summary', {
-            projectId,
-            standard: costMode,
-            lang,
-          })
-        );
+        const reqProj = projectId;
+        const reqMode = costMode;
+        const rep = await invoke<EcccSummaryReport>('project_eccc_summary', {
+          projectId: reqProj,
+          standard: reqMode,
+          lang,
+        });
+        setEcccReport(rep);
+      } else {
+        setEcccReport(null);
       }
     } catch (e) {
       onNotify(trErr(e), true);
@@ -376,6 +383,7 @@ export const CostControlView: React.FC<{
   };
 
   useEffect(() => {
+    setEcccReport(null);
     load();
   }, [projectId, costMode, lang]);
 
@@ -456,7 +464,7 @@ export const CostControlView: React.FC<{
               <div className="mono metric-val">{costMode === 'eCCC-E' ? 'SN 506 511 · eCCC-E' : 'SN 506 512 · eCCC-GC'}</div>
             </div>
             <div className="card card-pad">
-              <div className="metric-label">{tr('Totale per elementi (netto)')}</div>
+              <div className="metric-label">{tr('Totale lordo per elementi (escl. IVA)')}</div>
               <div className="mono metric-val">CHF {formatChf(ecccReport?.total_chf || '0')}</div>
             </div>
             <div className="card card-pad">

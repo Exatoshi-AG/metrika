@@ -47,10 +47,12 @@ pub struct OpenCatalogItem {
     pub id: i64,
     pub pack_id: i64,
     pub pack_slug: String,
+    pub currency: String,
     pub mtk_code: String,
     pub trade_group: String,
     pub sub_group: String,
     pub bkp_code: Option<String>,
+    pub eccc_code: Option<String>,
     pub unit: String,
     pub title_it: String,
     pub title_de: String,
@@ -113,6 +115,7 @@ pub struct OpenCatalogInsertResult {
     pub kalkulation_saved: bool,
     pub chapter_code: String,
     pub computed_unit_price: String,
+    pub currency: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -167,6 +170,8 @@ pub struct MetrikaCatItemInput {
     pub sub_group: String,
     #[serde(default)]
     pub bkp_code: Option<String>,
+    #[serde(default)]
+    pub eccc_code: Option<String>,
     #[serde(default = "default_unit")]
     pub unit: String,
     pub title_it: String,
@@ -474,7 +479,7 @@ impl MetrikaDb {
                     price_min_chf, price_median_chf, price_max_chf, region_factors_json,
                     labor_hours, labor_rate_chf, material_cost_chf, equipment_cost_chf,
                     subcontractor_cost_chf, risk_profit_pct,
-                    manufacturer_name, sku, datasheet_url, quote_url, source_type, license
+                    manufacturer_name, sku, datasheet_url, quote_url, source_type, license, eccc_code
                  ) VALUES (
                     ?1,?2,?3,?4,?5,?6,?7,
                     ?8,?9,?10,?11,
@@ -482,7 +487,7 @@ impl MetrikaDb {
                     ?16,?17,?18,?19,
                     ?20,?21,?22,?23,
                     ?24,?25,
-                    ?26,?27,?28,?29,?30,?31
+                    ?26,?27,?28,?29,?30,?31,?32
                  )",
             )?;
             let mut ins_fts = tx.prepare(
@@ -528,6 +533,7 @@ impl MetrikaDb {
                     item.quote_url,
                     item.source_type,
                     item.license,
+                    item.eccc_code,
                 ])?;
                 let item_id = tx.last_insert_rowid();
                 ins_fts.execute(params![
@@ -668,42 +674,44 @@ impl MetrikaDb {
     }
 
     fn map_open_item_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<OpenCatalogItem> {
-        let rf_raw: String = r.get(18)?;
+        let rf_raw: String = r.get(19)?;
         let region_factors: HashMap<String, f64> =
             serde_json::from_str(&rf_raw).unwrap_or_default();
         Ok(OpenCatalogItem {
             id: r.get(0)?,
             pack_id: r.get(1)?,
             pack_slug: r.get(2)?,
-            mtk_code: r.get(3)?,
-            trade_group: r.get(4)?,
-            sub_group: r.get(5)?,
-            bkp_code: r.get(6)?,
-            unit: r.get(7)?,
-            title_it: r.get(8)?,
-            title_de: r.get(9)?,
-            title_fr: r.get(10)?,
-            title_en: r.get(11)?,
-            description_it: r.get(12)?,
-            description_de: r.get(13)?,
-            description_fr: r.get(14)?,
-            description_en: r.get(15)?,
-            price_min_chf: r.get(16)?,
-            price_median_chf: r.get(17)?,
-            price_max_chf: r.get(19)?,
+            currency: r.get(3)?,
+            mtk_code: r.get(4)?,
+            trade_group: r.get(5)?,
+            sub_group: r.get(6)?,
+            bkp_code: r.get(7)?,
+            eccc_code: r.get(33)?,
+            unit: r.get(8)?,
+            title_it: r.get(9)?,
+            title_de: r.get(10)?,
+            title_fr: r.get(11)?,
+            title_en: r.get(12)?,
+            description_it: r.get(13)?,
+            description_de: r.get(14)?,
+            description_fr: r.get(15)?,
+            description_en: r.get(16)?,
+            price_min_chf: r.get(17)?,
+            price_median_chf: r.get(18)?,
+            price_max_chf: r.get(20)?,
             region_factors,
-            labor_hours: r.get(20)?,
-            labor_rate_chf: r.get(21)?,
-            material_cost_chf: r.get(22)?,
-            equipment_cost_chf: r.get(23)?,
-            subcontractor_cost_chf: r.get(24)?,
-            risk_profit_pct: r.get(25)?,
-            manufacturer_name: r.get(26)?,
-            sku: r.get(27)?,
-            datasheet_url: r.get(28)?,
-            quote_url: r.get(29)?,
-            source_type: r.get(30)?,
-            license: r.get(31)?,
+            labor_hours: r.get(21)?,
+            labor_rate_chf: r.get(22)?,
+            material_cost_chf: r.get(23)?,
+            equipment_cost_chf: r.get(24)?,
+            subcontractor_cost_chf: r.get(25)?,
+            risk_profit_pct: r.get(26)?,
+            manufacturer_name: r.get(27)?,
+            sku: r.get(28)?,
+            datasheet_url: r.get(29)?,
+            quote_url: r.get(30)?,
+            source_type: r.get(31)?,
+            license: r.get(32)?,
         })
     }
 
@@ -719,13 +727,13 @@ impl MetrikaDb {
         let slug_opt = pack_slug.map(|s| s.trim()).filter(|s| !s.is_empty());
         let trade_opt = trade_group.map(|s| s.trim()).filter(|s| !s.is_empty());
 
-        const COLS: &str = "i.id, i.pack_id, i.pack_slug, i.mtk_code, i.trade_group, i.sub_group, i.bkp_code, i.unit,
+        const COLS: &str = "i.id, i.pack_id, i.pack_slug, COALESCE(p.currency, 'CHF'), i.mtk_code, i.trade_group, i.sub_group, i.bkp_code, i.unit,
             i.title_it, i.title_de, i.title_fr, i.title_en,
             i.description_it, i.description_de, i.description_fr, i.description_en,
             i.price_min_chf, i.price_median_chf, i.region_factors_json, i.price_max_chf,
             i.labor_hours, i.labor_rate_chf, i.material_cost_chf, i.equipment_cost_chf,
             i.subcontractor_cost_chf, i.risk_profit_pct,
-            i.manufacturer_name, i.sku, i.datasheet_url, i.quote_url, i.source_type, i.license";
+            i.manufacturer_name, i.sku, i.datasheet_url, i.quote_url, i.source_type, i.license, i.eccc_code";
 
         if !q_trimmed.is_empty() {
             let fts_q = sanitize_fts_query(q_trimmed);
@@ -734,6 +742,7 @@ impl MetrikaDb {
                     "SELECT {COLS}
                      FROM open_catalog_fts f
                      JOIN open_catalog_items i ON i.id = CAST(f.item_id AS INTEGER)
+                     LEFT JOIN open_catalog_packs p ON p.id = i.pack_id
                      WHERE open_catalog_fts MATCH ?1"
                 );
                 let mut binds: Vec<String> = vec![fts_q];
@@ -757,6 +766,7 @@ impl MetrikaDb {
             let like = format!("%{q_trimmed}%");
             let mut sql = format!(
                 "SELECT {COLS} FROM open_catalog_items i
+                 LEFT JOIN open_catalog_packs p ON p.id = i.pack_id
                  WHERE (i.mtk_code LIKE ?1 OR i.title_it LIKE ?1 OR i.title_de LIKE ?1
                         OR i.title_fr LIKE ?1 OR i.title_en LIKE ?1 OR i.description_it LIKE ?1
                         OR IFNULL(i.manufacturer_name,'') LIKE ?1 OR IFNULL(i.sku,'') LIKE ?1)"
@@ -777,7 +787,11 @@ impl MetrikaDb {
         }
 
         // Browse mode (no query)
-        let mut sql = format!("SELECT {COLS} FROM open_catalog_items i WHERE 1=1");
+        let mut sql = format!(
+            "SELECT {COLS} FROM open_catalog_items i
+             LEFT JOIN open_catalog_packs p ON p.id = i.pack_id
+             WHERE 1=1"
+        );
         let mut binds: Vec<String> = Vec::new();
         if let Some(slug) = slug_opt {
             binds.push(slug.to_string());
@@ -795,14 +809,16 @@ impl MetrikaDb {
 
     pub fn get_open_catalog_item(&self, item_id: i64) -> Result<Option<OpenCatalogItem>> {
         let mut stmt = self.conn.prepare(
-            "SELECT i.id, i.pack_id, i.pack_slug, i.mtk_code, i.trade_group, i.sub_group, i.bkp_code, i.unit,
+            "SELECT i.id, i.pack_id, i.pack_slug, COALESCE(p.currency, 'CHF'), i.mtk_code, i.trade_group, i.sub_group, i.bkp_code, i.unit,
                     i.title_it, i.title_de, i.title_fr, i.title_en,
                     i.description_it, i.description_de, i.description_fr, i.description_en,
                     i.price_min_chf, i.price_median_chf, i.region_factors_json, i.price_max_chf,
                     i.labor_hours, i.labor_rate_chf, i.material_cost_chf, i.equipment_cost_chf,
                     i.subcontractor_cost_chf, i.risk_profit_pct,
-                    i.manufacturer_name, i.sku, i.datasheet_url, i.quote_url, i.source_type, i.license
-             FROM open_catalog_items i WHERE i.id = ?1",
+                    i.manufacturer_name, i.sku, i.datasheet_url, i.quote_url, i.source_type, i.license, i.eccc_code
+             FROM open_catalog_items i
+             LEFT JOIN open_catalog_packs p ON p.id = i.pack_id
+             WHERE i.id = ?1",
         )?;
         let mut rows = stmt.query_map([item_id], Self::map_open_item_row)?;
         if let Some(r) = rows.next() {
@@ -848,6 +864,23 @@ impl MetrikaDb {
         let item = self
             .get_open_catalog_item(item_id)?
             .ok_or_else(|| anyhow!("Voce OpenCatalog id={item_id} non trovata"))?;
+
+        let doc_currency: String = self
+            .conn
+            .query_row(
+                "SELECT COALESCE(currency, 'CHF') FROM documents WHERE id = ?1",
+                [document_id],
+                |r| r.get(0),
+            )
+            .with_context(|| format!("Documento id={document_id} non trovato"))?;
+        let pack_cur = item.currency.trim().to_ascii_uppercase();
+        let doc_cur = doc_currency.trim().to_ascii_uppercase();
+        if pack_cur != doc_cur && custom_unit_price.is_none() {
+            return Err(anyhow!(
+                "Valuta incompatibile: il pacchetto '{}' è in {pack_cur}, mentre il documento è in {doc_cur}. Specifica un prezzo unitario convertito manualmente oppure usa un documento in {pack_cur}.",
+                item.pack_slug
+            ));
+        }
 
         let chapter_code = extract_chapter_code(&item.trade_group, &item.mtk_code);
 
@@ -929,6 +962,23 @@ impl MetrikaDb {
             "UPDATE document_positions SET remark = ?1 WHERE id = ?2",
             params![remark_parts.join(" · "), pos.id],
         )?;
+        if let Some(ec) = item.eccc_code.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            let norm = ec.to_ascii_uppercase();
+            let valid: i64 = self
+                .conn
+                .query_row(
+                    "SELECT COUNT(*) FROM eccc_entries WHERE UPPER(code) = ?1",
+                    [&norm],
+                    |r| r.get(0),
+                )
+                .unwrap_or(0);
+            if valid > 0 {
+                self.conn.execute(
+                    "UPDATE document_positions SET eccc_code = ?1 WHERE id = ?2",
+                    params![norm, pos.id],
+                )?;
+            }
+        }
 
         // Auto-populate 4-element Kalkulation if analytical data is present
         let lh = dec_or_zero(&item.labor_hours);
@@ -967,6 +1017,7 @@ impl MetrikaDb {
             .unwrap_or(pos);
         Ok(OpenCatalogInsertResult {
             computed_unit_price: format!("{:.2}", updated_pos.unit_price),
+            currency: doc_cur,
             position: updated_pos,
             kalkulation_saved,
             chapter_code,
@@ -1068,6 +1119,7 @@ mod tests {
                 trade_group: "03 · Scavi & Movimento Terra".into(),
                 sub_group: "Sbancamento".into(),
                 bkp_code: Some("211".into()),
+                eccc_code: Some("B5".into()),
                 unit: "m3".into(),
                 title_it: "Scavo di sbancamento in terreno sciolto".into(),
                 title_de: "Baugrubenaushub in Lockergestein".into(),
@@ -1157,9 +1209,39 @@ mod tests {
             )
             .unwrap();
         assert_eq!(ins.computed_unit_price, "36.80");
+        assert_eq!(ins.currency, "CHF");
+        assert_eq!(ins.position.eccc_code.as_deref(), Some("B5"));
+        assert_eq!(ins.position.amount, dec!(368.00));
+        let full_doc = db.get_full_document(doc.id).unwrap();
+        assert_eq!(full_doc.document.gross_total, dec!(368.00));
         assert!(ins.kalkulation_saved);
         let pa = db.get_price_analysis(ins.position.id).unwrap().unwrap();
         assert_eq!(pa.salary_hours, dec!(0.150));
+
+        // Verify EUR pack is rejected when inserting into a CHF document without explicit conversion
+        db.conn
+            .execute(
+                "UPDATE open_catalog_packs SET currency = 'EUR' WHERE slug = 'mtk-ch-pro-2026'",
+                [],
+            )
+            .unwrap();
+        let mixed_err = db.add_open_catalog_item_to_document(
+            "test",
+            doc.id,
+            hits[0].id,
+            "it",
+            "median",
+            Some("TI"),
+            dec!(1),
+            None,
+        );
+        assert!(mixed_err.is_err(), "EUR item must be rejected in CHF document without manual rate");
+        db.conn
+            .execute(
+                "UPDATE open_catalog_packs SET currency = 'CHF' WHERE slug = 'mtk-ch-pro-2026'",
+                [],
+            )
+            .unwrap();
 
         // License upsert & list
         db.upsert_open_catalog_license(

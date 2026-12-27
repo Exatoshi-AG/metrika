@@ -341,7 +341,7 @@ export const CatalogStoreModal: React.FC<Props> = ({
                   ? 'Offline'
                   : isSandbox
                   ? tr('Stripe SANDBOX (Collaudo)')
-                  : 'Stripe LIVE · CHF'}
+                  : 'Stripe LIVE'}
               </span>
             )}
           </span>
@@ -636,7 +636,11 @@ export const CatalogStoreModal: React.FC<Props> = ({
                           </div>
                           {!isFree && (
                             <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-                              {p.vat_included ? tr('Licenza aziendale (0 seats) · IVA 8.1% incl.') : tr('Licenza aziendale (0 seats) · + IVA 8.1%')}
+                              {billingProfile === 'IT_B2B' || billingProfile === 'EU_B2B'
+                                ? tr('Licenza aziendale (0 seats) · Esente IVA CH (art. 8 LIVA)')
+                                : p.vat_included
+                                ? tr('Licenza aziendale (0 seats) · IVA 8.1% incl.')
+                                : tr('Licenza aziendale (0 seats) · + IVA 8.1%')}
                             </div>
                           )}
                         </div>

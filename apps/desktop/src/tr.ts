@@ -4,7 +4,7 @@ import type { Lang } from './i18n';
 const D: Record<string, [string, string, string]> = {
   'Un.': ['ME', 'Un.', 'Unit'],
   'a#mcp': ['mit', 'à', 'to'],
-  'Formato non riconosciuto: trascina .metrikadb, .db, .crbx, .e1s o GAEB (.x83/.x84).': ['Format nicht erkannt: .metrikadb, .db, .crbx, .e1s oder GAEB (.x83/.x84) hierher ziehen.', 'Format non reconnu : glissez un fichier .metrikadb, .db, .crbx, .e1s ou GAEB (.x83/.x84).', 'Unrecognised format: drop a .metrikadb, .db, .crbx, .e1s or GAEB (.x83/.x84) file.'],
+  'Formato non riconosciuto: trascina .metrikacat, .metrikadb, .db, .crbx, .e1s o GAEB (.x83/.x84).': ['Format nicht erkannt: .metrikacat, .metrikadb, .db, .crbx, .e1s oder GAEB (.x83/.x84) hierher ziehen.', 'Format non reconnu : glissez un fichier .metrikacat, .metrikadb, .db, .crbx, .e1s ou GAEB (.x83/.x84).', 'Unrecognised format: drop a .metrikacat, .metrikadb, .db, .crbx, .e1s or GAEB (.x83/.x84) file.'],
   'Nessuna operazione annullabile': ['Keine Aktion zum Rückgängigmachen', 'Aucune opération à annuler', 'Nothing to undo'],
   'Dati dimostrativi open-source caricati': ['Open-Source-Demodaten geladen', 'Données de démonstration open source chargées', 'Open-source demo data loaded'],
   'Tema scuro': ['Dunkles Design', 'Thème sombre', 'Dark theme'],
@@ -753,7 +753,7 @@ const D: Record<string, [string, string, string]> = {
   'eCCC-E / eBKP-H (Edilizia)': ['eBKP-H (Hochbau)', 'eCCC-Bât (Bâtiment)', 'eBKP-H / eCCC-E (Building)'],
   'eCCC-GC / eBKP-T (Genio civile)': ['eBKP-T (Tiefbau)', 'eCCC-GC (Génie civil)', 'eBKP-T / eCCC-GC (Civil Eng.)'],
   'Standard elemento': ['Element-Standard', 'Norme par éléments', 'Element standard'],
-  'Totale per elementi (netto)': ['Total nach Elementen (netto)', 'Total par éléments (net)', 'Total by elements (net)'],
+  'Totale lordo per elementi (escl. IVA)': ['Bruttototal nach Elementen (exkl. MWST)', 'Total brut par éléments (HT)', 'Gross total by elements (excl. VAT)'],
   'Posizioni classificate': ['Klassierte Positionen', 'Positions classées', 'Classified positions'],
   'Codice': ['Code', 'Code', 'Code'],
   'Gruppo / Elemento': ['Gruppe / Element', 'Groupe / Élément', 'Group / Element'],
@@ -799,6 +799,14 @@ const D: Record<string, [string, string, string]> = {
   'Esegui con MCP locale': ['Mit lokalem MCP ausführen', 'Exécuter avec MCP local', 'Run with local MCP'],
   'DB aggiornato (annullabile)': ['DB aktualisiert (widerrufbar)', 'Base mise à jour (annulable)', 'DB updated (undoable)'],
   'Agente completato ({0} tool call · {1} ms){2}': ['Agent abgeschlossen ({0} Tool-Calls · {1} ms){2}', 'Agent terminé ({0} appels d’outils · {1} ms){2}', 'Agent finished ({0} tool calls · {1} ms){2}'],
+  'CH · 26 Cantoni (CHF)': ['CH · 26 Kantone (CHF)', 'CH · 26 cantons (CHF)', 'CH · 26 Cantons (CHF)'],
+  'DE · 16 Bundesländer (EUR)': ['DE · 16 Bundesländer (EUR)', 'DE · 16 Länder (EUR)', 'DE · 16 Federal States (EUR)'],
+  'IT · 20 Regioni (EUR)': ['IT · 20 Regionen (EUR)', 'IT · 20 régions (EUR)', 'IT · 20 Regions (EUR)'],
+  'CH · 26 Cantoni': ['CH · 26 Kantone', 'CH · 26 cantons', 'CH · 26 Cantons'],
+  'DE · 16 Bundesländer': ['DE · 16 Bundesländer', 'DE · 16 Länder', 'DE · 16 Federal States'],
+  'IT · 20 Regioni': ['IT · 20 Regionen', 'IT · 20 régions', 'IT · 20 Regions'],
+  'Codice eCCC "{0}" non valido — seleziona un codice dal catalogo eCCC-E / eCCC-GC.': ['Ungültiger eBKP-Code «{0}» – wählen Sie einen Code aus dem eBKP-H / eBKP-T Katalog.', 'Code eCCC « {0} » invalide — sélectionnez un code du catalogue eCCC-Bât / eCCC-GC.', 'Invalid eCCC code "{0}" — select a code from the eCCC-E / eCCC-GC catalogue.'],
+  'Licenza aziendale (0 seats) · Esente IVA CH (art. 8 LIVA)': ['Firmenlizenz (0 Seats) · MWST-frei CH (Art. 8 MWSTG)', 'Licence entreprise (0 siège) · Exonéré TVA CH (art. 8 LTVA)', 'Company licence (0 seats) · CH VAT exempt (Art. 8 VAT Act)'],
 };
 
 const IDX: Record<Lang, number> = { it: -1, de: 0, fr: 1, en: 2 };

@@ -397,7 +397,7 @@ impl MetrikaDb {
         let mut pos_stmt = self.conn.prepare(
             "SELECT id, pos_number, line_type, is_reserve, is_alternative, variant_group,
                     description, unit, quantity, quantity_measured, unit_price, amount,
-                    vat_code, bkp_code, ecodevis_code, price_type, quantity_type,
+                    vat_code, bkp_code, eccc_code, ecodevis_code, price_type, quantity_type,
                     quantity_contract, quantity_previous, remark, sort_order
              FROM document_positions
              WHERE document_id = ?1 AND chapter_code = ?2
@@ -422,13 +422,14 @@ impl MetrikaDb {
                         "amount": r.get::<_, String>(11)?,
                         "vat_code": r.get::<_, String>(12)?,
                         "bkp_code": r.get::<_, Option<String>>(13)?,
-                        "ecodevis_code": r.get::<_, Option<String>>(14)?,
-                        "price_type": r.get::<_, String>(15)?,
-                        "quantity_type": r.get::<_, String>(16)?,
-                        "quantity_contract": r.get::<_, String>(17)?,
-                        "quantity_previous": r.get::<_, String>(18)?,
-                        "remark": r.get::<_, Option<String>>(19)?,
-                        "sort_order": r.get::<_, i64>(20)?,
+                        "eccc_code": r.get::<_, Option<String>>(14)?,
+                        "ecodevis_code": r.get::<_, Option<String>>(15)?,
+                        "price_type": r.get::<_, String>(16)?,
+                        "quantity_type": r.get::<_, String>(17)?,
+                        "quantity_contract": r.get::<_, String>(18)?,
+                        "quantity_previous": r.get::<_, String>(19)?,
+                        "remark": r.get::<_, Option<String>>(20)?,
+                        "sort_order": r.get::<_, i64>(21)?,
                     }),
                 ))
             })?
@@ -1179,34 +1180,66 @@ impl MetrikaDb {
     ) -> Result<usize> {
         let src = self.get_full_document(src_document_id)?;
         let mut count = 0usize;
+        let mut ch_cache: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
         for p in &src.positions {
             if let Some(ch) = chapter_filter {
                 if !ch.trim().is_empty() && p.chapter_code != ch.trim() {
                     continue;
                 }
             }
-            let added = self.add_position(
-                actor,
-                dst_document_id,
-                &p.chapter_code,
-                &p.pos_number,
-                &p.line_type,
-                p.is_reserve,
-                &p.description,
-                p.unit.as_deref(),
-                p.quantity,
-                p.unit_price,
-                p.bkp_code.as_deref(),
+            let ch_id = if let Some(&id) = ch_cache.get(&p.chapter_code) {
+                id
+            } else {
+                let id = self.ensure_document_chapter(dst_document_id, &p.chapter_code, 2026, None)?;
+                ch_cache.insert(p.chapter_code.clone(), id);
+                id
+            };
+            self.conn.execute(
+                "INSERT INTO document_positions
+                 (document_id, chapter_id, chapter_code, pos_number, line_type, is_reserve, is_alternative,
+                  variant_group, description, unit, quantity, quantity_measured, unit_price, amount,
+                  vat_code, bkp_code, eccc_code, ecodevis_code, price_type, quantity_type,
+                  quantity_contract, quantity_previous, remark, sort_order)
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24)",
+                params![
+                    dst_document_id,
+                    ch_id,
+                    &p.chapter_code,
+                    &p.pos_number,
+                    &p.line_type,
+                    if p.is_reserve { 1 } else { 0 },
+                    if p.is_alternative { 1 } else { 0 },
+                    p.variant_group.as_deref(),
+                    &p.description,
+                    p.unit.as_deref(),
+                    p.quantity.to_string(),
+                    p.quantity_measured.to_string(),
+                    p.unit_price.to_string(),
+                    p.amount.to_string(),
+                    &p.vat_code,
+                    p.bkp_code.as_deref(),
+                    p.eccc_code.as_deref(),
+                    p.ecodevis_code.as_deref(),
+                    &p.price_type,
+                    &p.quantity_type,
+                    p.quantity_contract.to_string(),
+                    p.quantity_previous.to_string(),
+                    p.remark.as_deref(),
+                    p.sort_order,
+                ],
             )?;
-            if let Some(ec) = p.eccc_code.as_deref() {
-                self.conn.execute(
-                    "UPDATE document_positions SET eccc_code = ?1 WHERE id = ?2",
-                    params![ec, added.id],
-                )?;
-            }
             count += 1;
         }
         self.resort_document_positions(dst_document_id)?;
+        self.recalculate_document(dst_document_id)?;
+        self.log_command(
+            actor,
+            "positions_copy",
+            "document",
+            Some(dst_document_id),
+            &format!("Copied {count} positions from doc {src_document_id} to doc {dst_document_id}"),
+            None,
+        )?;
         Ok(count)
     }
 

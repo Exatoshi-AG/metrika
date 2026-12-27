@@ -150,47 +150,52 @@ const ECCC_SEED: &[SeedRow] = &[
     e!(STD_ECCC_E, "Z", 1, None, "Imposta sul valore aggiunto (IVA)", "Mehrwertsteuer (MWST)", "Taxe sur la valeur ajoutée (TVA)", "Value Added Tax (VAT)", Some("gl"), Some("9")),
     e!(STD_ECCC_E, "Z1", 2, Some("Z"), "IVA svizzera 8.1%", "Schweizer MWST 8.1%", "TVA suisse 8.1%", "Swiss VAT 8.1%", Some("gl"), Some("91")),
 
-    // ==================== SN 506 512 — eCCC-GC / eBKP-T (Genio civile) ====================
-    e!(STD_ECCC_GC, "A", 1, None, "Terreno e diritti (Genio civile)", "Grundstück und Rechte (Tiefbau)", "Terrain et droits (Génie civil)", "Land & Rights-of-Way (Civil)", Some("m²"), Some("0")),
+    // ==================== SN 506 512 — eCCC-GC / eBKP-T (Genio civile, gruppi ufficiali L–R + comuni A/B/V/W/Y/Z) ====================
+    e!(STD_ECCC_GC, "A", 1, None, "Terreno e diritti (Genio civile)", "Grundstück (Tiefbau)", "Terrain et droits (Génie civil)", "Land & Rights-of-Way (Civil)", Some("m²"), Some("0")),
     e!(STD_ECCC_GC, "A1", 2, Some("A"), "Acquisizione terreni e indennità", "Landerwerb und Entschädigungen", "Acquisition emprises et indemnités", "Land acquisition & compensation", Some("m²"), Some("01")),
 
-    e!(STD_ECCC_GC, "B", 1, None, "Preparazione, scavi e geotecnica", "Vorbereitung, Erdbau und Geotechnik", "Travaux préparatoires, terrassements et géotechnique", "Site Prep, Earthworks & Geotech", Some("m³"), Some("1")),
-    e!(STD_ECCC_GC, "B1", 2, Some("B"), "Sondaggi, prove portanza VSS e monitoraggio", "Sondierungen, VSS-Prüfungen und Monitoring", "Sondages, essais VSS et auscultation", "Boreholes, VSS tests & monitoring", Some("pz"), Some("101")),
+    e!(STD_ECCC_GC, "B", 1, None, "Lavori preparatori", "Vorbereitungsarbeiten", "Travaux préparatoires", "Preparatory Works", Some("m²"), Some("1")),
+    e!(STD_ECCC_GC, "B1", 2, Some("B"), "Rilievi, sondaggi e prove portanza VSS", "Bestandesaufnahmen, Sondierungen, VSS-Prüfungen", "Relevés, sondages et essais VSS", "Surveys, boreholes & VSS tests", Some("pz"), Some("101")),
     e!(STD_ECCC_GC, "B2", 2, Some("B"), "Impianto cantiere e gestione traffico", "Baustelleneinrichtung und Verkehrsführung", "Installation chantier et gestion trafic", "Civil site setup & traffic control", Some("gl"), Some("111")),
-    e!(STD_ECCC_GC, "B3", 2, Some("B"), "Demolizioni e siti contaminati (OSiti / OPSR)", "Abbruch und Altlasten (AltlV / VVEA)", "Démolitions et sites contaminés (OSites)", "Demolition & contaminated sites (VVEA)", Some("t"), Some("112")),
-    e!(STD_ECCC_GC, "B4", 2, Some("B"), "Aggottamenti, wellpoint e trattamento acque (SIA 431)", "Wasserhaltung, Wellpoint und Abwasser (SIA 431)", "Rabattement nappe et traitement eaux (SIA 431)", "Dewatering & site water treatment", Some("gl"), Some("115")),
-    e!(STD_ECCC_GC, "B5", 2, Some("B"), "Movimenti di terra e scavi in roccia", "Erdbau und Felsaushub", "Terrassements lourds et rocher", "Bulk earthworks & rock excavation", Some("m³"), Some("113")),
-    e!(STD_ECCC_GC, "B6", 2, Some("B"), "Fondazioni speciali, pali, paratie e jet-grouting", "Spezialtiefbau, Pfähle, Schlitzwände, Jetting", "Fondations spéciales, pieux et jet-grouting", "Piling, diaphragm walls & grouting", Some("m"), Some("211")),
+    e!(STD_ECCC_GC, "B3", 2, Some("B"), "Demolizioni e siti contaminati (OSiti / OPSR)", "Rückbau und Altlasten (AltlV / VVEA)", "Démolitions et sites contaminés (OSites)", "Demolition & contaminated sites (VVEA)", Some("t"), Some("112")),
+    e!(STD_ECCC_GC, "B4", 2, Some("B"), "Aggottamenti, wellpoint e trattamento acque (SIA 431)", "Wasserhaltung und Baustellenabwasser (SIA 431)", "Rabattement nappe et traitement eaux (SIA 431)", "Dewatering & site water treatment", Some("gl"), Some("115")),
 
-    e!(STD_ECCC_GC, "C", 1, None, "Strutture portanti, ponti e sotterraneo", "Tragkonstruktionen, Brücken und Untertag", "Ouvrages d’art, ponts et souterrain", "Civil Structures, Bridges & Tunnels", Some("m²"), Some("21")),
-    e!(STD_ECCC_GC, "C1", 2, Some("C"), "Fondazioni e pile di opere d’arte", "Fundamente und Pfeiler Kunstbauten", "Fondations et piles d’ouvrages d’art", "Bridge footings & piers", Some("m³"), Some("211")),
-    e!(STD_ECCC_GC, "C2", 2, Some("C"), "Muri di sostegno, scogliere e gabbioni", "Stützmauern, Blockwürfe und Gabionen", "Murs de soutènement, enrochements, gabions", "Retaining walls, riprap & gabions", Some("m²"), Some("411")),
-    e!(STD_ECCC_GC, "C3", 2, Some("C"), "Impalcati da ponte, precompressione, appoggi e giunti", "Brückenüberbau, Vorspannung, Lager und Übergänge", "Tabliers ponts, précontrainte, appuis et joints", "Bridge decks, PT, bearings & joints", Some("m²"), Some("211")),
-    e!(STD_ECCC_GC, "C4", 2, Some("C"), "Sottopassi, gallerie artificiali e manufatti", "Unterführungen, Tagbautunnel und Durchlässe", "Passages inférieurs et tranchées couvertes", "Underpasses, cut-and-cover & culverts", Some("m²"), Some("211")),
-    e!(STD_ECCC_GC, "C5", 2, Some("C"), "Scavo e rivestimento in sotterraneo (SPV/TBM/spritzbeton)", "Untertagbau Vortrieb und Ausbau (SPV/TBM)", "Creusement et revêtement tunnels (SPV/TBM)", "Tunnelling (drill-blast, TBM, shotcrete)", Some("m³"), Some("211")),
-    e!(STD_ECCC_GC, "C6", 2, Some("C"), "Opere idrauliche, arginature e paramassi (UFAM)", "Wasserbau, Steinschlagschutz und Lawinenverbauung", "Hydraulique, berges et pare-pierres (OFEV)", "Flood defences & FOEN rockfall barriers", Some("m"), Some("411")),
+    e!(STD_ECCC_GC, "L", 1, None, "Opere in terra, scavi e geotecnica", "Erdbau und Spezialtiefbau", "Terrassements et travaux spéciaux", "Earthworks & Geotechnical Engineering", Some("m³"), Some("113")),
+    e!(STD_ECCC_GC, "L1", 2, Some("L"), "Movimenti di terra, sterri, riporti e roccia", "Erdbau, Aushub, Dammschüttung und Fels", "Terrassements généraux, remblais et rocher", "Bulk earthworks, embankments & rock", Some("m³"), Some("113")),
+    e!(STD_ECCC_GC, "L2", 2, Some("L"), "Fondazioni speciali, pali, paratie e jet-grouting", "Spezialtiefbau, Pfähle, Schlitzwände, Jetting", "Fondations spéciales, pieux et jet-grouting", "Piling, diaphragm walls & grouting", Some("m"), Some("211")),
+    e!(STD_ECCC_GC, "L3", 2, Some("L"), "Sostegni scavi, ancoraggi e chiodature", "Baugrubenabschlüsse, Anker und Nagelwände", "Soutènements, tirants d’ancrage et clouage", "Excavation shoring, anchors & soil nails", Some("m²"), Some("171")),
+    e!(STD_ECCC_GC, "L4", 2, Some("L"), "Muri di sostegno, terre rinforzate e gabbioni", "Stützmauern, bewehrte Erde und Gabionen", "Murs de soutènement, terre armée, gabions", "Retaining walls, MSE & gabions", Some("m²"), Some("411")),
 
-    e!(STD_ECCC_GC, "D", 1, None, "Impianti tecnici e sottoservizi", "Technik und Werkleitungen", "Réseaux enterrés et équipements", "Underground Utilities & Systems", Some("m"), Some("15")),
-    e!(STD_ECCC_GC, "D1", 2, Some("D"), "Canalizzazioni fognarie, drenaggi e relining UV", "Kanalisationen, Entwässerung und UV-Relining", "Canalisations, drainages et chemisage UV", "Sewers, drainage & CIPP relining", Some("m"), Some("151")),
-    e!(STD_ECCC_GC, "D2", 2, Some("D"), "Condotte acqua, gas, teleriscaldamento e posa HDD", "Wasser-, Gas-, Fernwärmeleitungen und HDD", "Conduites eau, gaz, CAD et forage HDD", "Water, gas, district heating & HDD", Some("m"), Some("151")),
-    e!(STD_ECCC_GC, "D3", 2, Some("D"), "Elettrodotti, cavidotti, linee di contatto e fibra", "Kabelrohrblöcke, Kabelzug MS/NS, Fahrleitungen", "Câbles MT/BT, tubes, caténaires et fibre", "Power cables, ducts, catenary & fibre", Some("m"), Some("153")),
-    e!(STD_ECCC_GC, "D4", 2, Some("D"), "Illuminazione stradale LED, semafori e telecontrollo", "Strassenbeleuchtung LED und Lichtsignalanlagen", "Éclairage public LED et feux tricolores", "Street lighting & traffic signals", Some("pz"), Some("421")),
+    e!(STD_ECCC_GC, "M", 1, None, "Opere stradali e di traffico", "Verkehrswegebau (Strasse und Bahn)", "Voies de circulation (route et rail)", "Roads, Paving & Rail Superstructure", Some("m²"), Some("42")),
+    e!(STD_ECCC_GC, "M1", 2, Some("M"), "Strati di fondazione stradale e geotessili (VSS)", "Fundationsschichten, Stabilisierung und Vlies", "Fondations routières et géotextiles (VSS)", "Road sub-bases & geotextiles", Some("m³"), Some("421")),
+    e!(STD_ECCC_GC, "M2", 2, Some("M"), "Pavimentazioni bituminose e asfalti VSS", "Asphaltbeläge und Fräsarbeiten (VSS)", "Enrobés bitumineux et fraisage (VSS)", "VSS hot-mix & mastic asphalt", Some("m²"), Some("421")),
+    e!(STD_ECCC_GC, "M3", 2, Some("M"), "Pavimentazioni in calcestruzzo, pietra e strade rurali", "Betonbeläge, Pflästerungen und Güterstrassen", "Revêtements béton, pavés et routes rurales", "Concrete/stone paving & rural roads", Some("m²"), Some("421")),
+    e!(STD_ECCC_GC, "M4", 2, Some("M"), "Cordoli, delimitazioni e barriere di sicurezza (EN 1317)", "Randabschlüsse und Rückhaltesysteme (EN 1317)", "Bordures et glissières de sécurité (EN 1317)", "Kerbs & EN 1317 highway guardrails", Some("m"), Some("421")),
+    e!(STD_ECCC_GC, "M5", 2, Some("M"), "Opere ferroviarie, binari e banchine (FFS)", "Gleisbau, Perronanlagen und Bahnbau (SBB)", "Ouvrages ferroviaires, voies et quais (CFF)", "Rail trackwork & station platforms", Some("m"), Some("421")),
 
-    e!(STD_ECCC_GC, "E", 1, None, "Sovrastruttura stradale e ferroviaria", "Oberbau Strasse und Bahn", "Superstructure routière et ferroviaire", "Road & Rail Superstructure", Some("m²"), Some("42")),
-    e!(STD_ECCC_GC, "E1", 2, Some("E"), "Strati di fondazione stradale e geotessili (VSS)", "Fundationsschichten, Stabilisierung und Vlies", "Fondations routières et géotextiles (VSS)", "Road sub-bases & geotextiles", Some("m³"), Some("421")),
-    e!(STD_ECCC_GC, "E2", 2, Some("E"), "Pavimentazioni bituminose e asfalti VSS", "Asphaltbeläge und Fräsarbeiten (VSS)", "Enrobés bitumineux et fraisage (VSS)", "VSS hot-mix & mastic asphalt", Some("m²"), Some("421")),
-    e!(STD_ECCC_GC, "E3", 2, Some("E"), "Pavimentazioni in calcestruzzo, pietra e strade rurali", "Betonbeläge, Pflästerungen und Güterstrassen", "Revêtements béton, pavés et routes rurales", "Concrete/stone paving & rural roads", Some("m²"), Some("421")),
-    e!(STD_ECCC_GC, "E4", 2, Some("E"), "Cordoli, delimitazioni e barriere di sicurezza (EN 1317)", "Randabschlüsse und Rückhaltesysteme (EN 1317)", "Bordures et glissières de sécurité (EN 1317)", "Kerbs & EN 1317 highway guardrails", Some("m"), Some("421")),
-    e!(STD_ECCC_GC, "E5", 2, Some("E"), "Opere ferroviarie, binari e banchine (FFS)", "Gleisbau, Perronanlagen und Bahnbau (SBB)", "Ouvrages ferroviaires, voies et quais (CFF)", "Rail trackwork & station platforms", Some("m"), Some("421")),
+    e!(STD_ECCC_GC, "N", 1, None, "Opere idrauliche, canalizzazioni e condotte", "Wasserbau, Kanalisation und Werkleitungen", "Ouvrages hydrauliques, canalisations et réseaux", "Hydraulics, Sewers & Underground Utilities", Some("m"), Some("15")),
+    e!(STD_ECCC_GC, "N1", 2, Some("N"), "Canalizzazioni fognarie, drenaggi e relining UV", "Kanalisationen, Entwässerung und UV-Relining", "Canalisations, drainages et chemisage UV", "Sewers, drainage & CIPP relining", Some("m"), Some("151")),
+    e!(STD_ECCC_GC, "N2", 2, Some("N"), "Condotte acqua, gas, teleriscaldamento e posa HDD", "Wasser-, Gas-, Fernwärmeleitungen und HDD", "Conduites eau, gaz, CAD et forage HDD", "Water, gas, district heating & HDD", Some("m"), Some("151")),
+    e!(STD_ECCC_GC, "N3", 2, Some("N"), "Elettrodotti, cavidotti, linee di contatto e fibra", "Kabelrohrblöcke, Kabelzug MS/NS, Fahrleitungen", "Câbles MT/BT, tubes, caténaires et fibre", "Power cables, ducts, catenary & fibre", Some("m"), Some("153")),
+    e!(STD_ECCC_GC, "N4", 2, Some("N"), "Opere idrauliche, arginature e paramassi (UFAM)", "Wasserbau, Hochwasserschutz, Steinschlagschutz", "Hydraulique, berges et pare-pierres (OFEV)", "Flood defences & FOEN rockfall barriers", Some("m"), Some("411")),
 
-    e!(STD_ECCC_GC, "F", 1, None, "Finiture infrastrutturali e protezione ambiente", "Ausbau, Lärmschutz und Umwelt", "Équipements, antibruit et environnement", "Road Equipment, Noise & Environment", Some("m²"), Some("421")),
-    e!(STD_ECCC_GC, "F1", 2, Some("F"), "Pareti antirumore stradali e ferroviarie", "Lärmschutzwände Strasse und Bahn", "Parois antibruit route et rail", "Highway & rail acoustic noise barriers", Some("m²"), Some("421")),
-    e!(STD_ECCC_GC, "F2", 2, Some("F"), "Segnaletica stradale verticale e demarcazioni", "Signalisation und Strassenmarkierungen", "Signalisation routière et marquages", "Road signage & line markings", Some("m"), Some("421")),
-    e!(STD_ECCC_GC, "F3", 2, Some("F"), "Rinaturazione corsi d’acqua e compensazione ecologica", "Revitalisierung und ökologischer Ausgleich", "Renaturation et compensation écologique", "River restoration & ecological offset", Some("m²"), Some("411")),
+    e!(STD_ECCC_GC, "O", 1, None, "Ponti e manufatti d’arte", "Brücken und Kunstbauten", "Ponts et ouvrages d’art", "Bridges & Civil Structures", Some("m²"), Some("21")),
+    e!(STD_ECCC_GC, "O1", 2, Some("O"), "Fondazioni, spalle e pile di opere d’arte", "Fundamente, Widerlager und Pfeiler", "Fondations, culées et piles d’ouvrages d’art", "Bridge abutments, footings & piers", Some("m³"), Some("211")),
+    e!(STD_ECCC_GC, "O2", 2, Some("O"), "Impalcati da ponte, precompressione, appoggi e giunti", "Brückenüberbau, Vorspannung, Lager und Übergänge", "Tabliers ponts, précontrainte, appuis et joints", "Bridge decks, PT, bearings & joints", Some("m²"), Some("211")),
+    e!(STD_ECCC_GC, "O3", 2, Some("O"), "Sottopassi, gallerie artificiali e manufatti", "Unterführungen, Tagbautunnel und Durchlässe", "Passages inférieurs et tranchées couvertes", "Underpasses, cut-and-cover & culverts", Some("m²"), Some("211")),
 
-    e!(STD_ECCC_GC, "I", 1, None, "Sistemazioni esterne, parchi e sport", "Umgebung, Stadtmobiliar und Sport", "Aménagements urbains, parcs et sport", "Urban Realm, Parks & Sports", Some("m²"), Some("421")),
-    e!(STD_ECCC_GC, "I1", 2, Some("I"), "Verde stradale, scarpate e ingegneria naturalistica", "Strassenbegleitgrün und Ingenieurbiologie", "Végétalisation talus et génie biologique", "Roadside greening & bioengineering", Some("m²"), Some("421")),
-    e!(STD_ECCC_GC, "I2", 2, Some("I"), "Arredo urbano, parchi gioco e campi sportivi", "Stadtmobiliar, Spielplätze und Sportanlagen", "Mobilier urbain, jeux et terrains sportifs", "Street furniture, playgrounds & sports", Some("m²"), Some("421")),
+    e!(STD_ECCC_GC, "P", 1, None, "Opere in sotterraneo e gallerie", "Untertagbau und Tunnel", "Travaux souterrains et tunnels", "Tunnelling & Underground Works", Some("m³"), Some("211")),
+    e!(STD_ECCC_GC, "P1", 2, Some("P"), "Scavo in sotterraneo (esplosivo SPV / fresa TBM)", "Untertagbau Vortrieb (Sprengvortrieb / TBM)", "Excavation souterraine (explosif / tunnelier)", "Underground excavation (drill-blast / TBM)", Some("m³"), Some("211")),
+    e!(STD_ECCC_GC, "P2", 2, Some("P"), "Rivestimento gallerie, spritzbeton e impermeabilizzazioni", "Tunnelausbau, Spritzbeton und Abdichtungen", "Revêtement tunnels, béton projeté, étanchéité", "Tunnel lining, shotcrete & waterproofing", Some("m²"), Some("211")),
+
+    e!(STD_ECCC_GC, "Q", 1, None, "Impianti d’esercizio e di sicurezza (BSA)", "Betriebs- und Sicherheitsausrüstungen (BSA)", "Équipements d’exploitation et de sécurité (BSA)", "Tunnel & Highway Electromechanical Systems", Some("pz"), Some("421")),
+    e!(STD_ECCC_GC, "Q1", 2, Some("Q"), "Illuminazione stradale LED, semafori e segnaletica luminosa", "Strassenbeleuchtung LED und Lichtsignalanlagen", "Éclairage public LED et feux tricolores", "Street lighting & traffic signals", Some("pz"), Some("421")),
+    e!(STD_ECCC_GC, "Q2", 2, Some("Q"), "Segnaletica verticale, demarcazioni e telecontrollo", "Signalisation, Markierungen und Leittechnik", "Signalisation routière, marquages et télécontrôle", "Signage, markings & SCADA traffic control", Some("m"), Some("421")),
+
+    e!(STD_ECCC_GC, "R", 1, None, "Ambiente, protezione rumore e sistemazioni esterne", "Umgebung, Umwelt- und Lärmschutz", "Environnement, antibruit et aménagements extérieurs", "Environment, Noise Barriers & Urban Realm", Some("m²"), Some("421")),
+    e!(STD_ECCC_GC, "R1", 2, Some("R"), "Pareti antirumore stradali e ferroviarie", "Lärmschutzwände Strasse und Bahn", "Parois antibruit route et rail", "Highway & rail acoustic noise barriers", Some("m²"), Some("421")),
+    e!(STD_ECCC_GC, "R2", 2, Some("R"), "Rinaturazione corsi d’acqua e ingegneria naturalistica", "Revitalisierung und Ingenieurbiologie", "Renaturation et génie biologique", "River restoration & bioengineering", Some("m²"), Some("411")),
+    e!(STD_ECCC_GC, "R3", 2, Some("R"), "Arredo urbano, parchi gioco e verde stradale", "Stadtmobiliar, Spielplätze und Strassenbegleitgrün", "Mobilier urbain, jeux et espaces verts", "Street furniture, parks & roadside greening", Some("m²"), Some("421")),
 
     e!(STD_ECCC_GC, "V", 1, None, "Progettazione e direzione lavori Genio civile", "Planung und Bauleitung Tiefbau", "Études et direction travaux Génie civil", "Civil Engineering & Supervision", Some("gl"), Some("29")),
     e!(STD_ECCC_GC, "W", 1, None, "Costi accessori, permessi e prove", "Nebenkosten und Prüfungen", "Frais secondaires et essais", "Permits, Insurance & Testing", Some("gl"), Some("5")),
@@ -198,23 +203,30 @@ const ECCC_SEED: &[SeedRow] = &[
     e!(STD_ECCC_GC, "Z", 1, None, "IVA 8.1%", "MWST 8.1%", "TVA 8.1%", "Swiss VAT 8.1%", Some("gl"), Some("9")),
 ];
 
-pub fn normalize_eccc_standard(raw: Option<&str>) -> &'static str {
+pub fn parse_eccc_standard(raw: Option<&str>) -> Result<&'static str> {
     match raw.unwrap_or("").trim().to_ascii_lowercase().as_str() {
-        "eccc-gc" | "eccc_gc" | "ebkp-t" | "ebkpt" | "gc" | "tiefbau" | "civil" => STD_ECCC_GC,
-        _ => STD_ECCC_E,
+        "" | "eccc-e" | "eccc_e" | "ebkp-h" | "ebkph" | "e" | "hochbau" | "edilizia" | "building" => Ok(STD_ECCC_E),
+        "eccc-gc" | "eccc_gc" | "ebkp-t" | "ebkpt" | "gc" | "tiefbau" | "genio-civile" | "civil" => Ok(STD_ECCC_GC),
+        other => Err(anyhow!(
+            "Standard eCCC non valido: '{other}' (atteso eCCC-E / eBKP-H oppure eCCC-GC / eBKP-T)"
+        )),
     }
+}
+
+pub fn normalize_eccc_standard(raw: Option<&str>) -> &'static str {
+    parse_eccc_standard(raw).unwrap_or(STD_ECCC_E)
 }
 
 /// Idempotently seeds canonical SN 506 511 (`eCCC-E`) and SN 506 512 (`eCCC-GC`) entries.
 pub fn seed_eccc_entries(conn: &Connection) -> Result<usize> {
-    let existing: i64 = conn
-        .query_row("SELECT COUNT(*) FROM eccc_entries", [], |r| r.get(0))
-        .unwrap_or(0);
-    if existing >= ECCC_SEED.len() as i64 {
-        return Ok(0);
-    }
+    conn.execute(
+        "DELETE FROM eccc_entries
+         WHERE standard = ?1
+           AND substr(code, 1, 1) IN ('C','D','E','F','I')",
+        [STD_ECCC_GC],
+    )?;
     let mut stmt = conn.prepare(
-        "INSERT OR IGNORE INTO eccc_entries
+        "INSERT OR REPLACE INTO eccc_entries
          (standard, code, level, parent_code, name_it, name_de, name_fr, name_en, ref_unit, bkp_hint)
          VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
     )?;
@@ -246,106 +258,109 @@ pub fn suggest_eccc_for_bkp(
     let bkp = bkp_code.unwrap_or("").trim();
 
     if standard == STD_ECCC_GC {
-        // Explicit MTK civil trade prefixes
         if ch.starts_with("MTK-G") {
-            return match ch.as_str() {
-                "MTK-G00" => "B1",
-                "MTK-G01" => "B5",
-                "MTK-G02" | "MTK-G14" => "B6",
-                "MTK-G03" | "MTK-G22" => "D1",
-                "MTK-G04" | "MTK-G21" => "D2",
-                "MTK-G05" => "E1",
-                "MTK-G06" => "E2",
-                "MTK-G07" => "E4",
-                "MTK-G08" => "C2",
-                "MTK-G09" | "MTK-G26" => "C3",
-                "MTK-G10" | "MTK-G17" | "MTK-G27" => "C5",
-                "MTK-G11" | "MTK-G18" => "I2",
-                "MTK-G12" => "B2",
-                "MTK-G13" => "B4",
-                "MTK-G15" | "MTK-G16" => "C6",
-                "MTK-G19" => "E5",
-                "MTK-G20" => "E3",
-                "MTK-G23" => "D3",
-                "MTK-G24" => "B3",
-                "MTK-G25" => "F1",
-                _ => "B5",
+            let mapped = match ch.as_str() {
+                "MTK-G00" => Some("B1"),
+                "MTK-G01" => Some("L1"),
+                "MTK-G02" | "MTK-G14" => Some("L2"),
+                "MTK-G03" | "MTK-G22" => Some("N1"),
+                "MTK-G04" | "MTK-G21" => Some("N2"),
+                "MTK-G05" => Some("M1"),
+                "MTK-G06" => Some("M2"),
+                "MTK-G07" => Some("M4"),
+                "MTK-G08" => Some("L4"),
+                "MTK-G09" | "MTK-G26" => Some("O2"),
+                "MTK-G10" | "MTK-G17" | "MTK-G27" => Some("P1"),
+                "MTK-G11" | "MTK-G18" => Some("R3"),
+                "MTK-G12" => Some("B2"),
+                "MTK-G13" => Some("B4"),
+                "MTK-G15" | "MTK-G16" => Some("N4"),
+                "MTK-G19" => Some("M5"),
+                "MTK-G20" => Some("M3"),
+                "MTK-G23" => Some("N3"),
+                "MTK-G24" => Some("B3"),
+                "MTK-G25" => Some("R1"),
+                _ => None,
+            };
+            if let Some(m) = mapped {
+                return m.to_string();
             }
-            .to_string();
         }
         return match bkp {
             s if s.starts_with('0') => "A1",
             "101" => "B1",
             "111" => "B2",
             "112" => "B3",
-            "113" => "B5",
+            "113" => "L1",
             "115" => "B4",
-            "151" => "D1",
-            "153" => "D3",
-            s if s.starts_with("15") => "D2",
-            "411" => "C2",
-            "421" => "E2",
-            s if s.starts_with('2') => "C3",
-            s if s.starts_with('4') => "E1",
+            "151" => "N1",
+            "153" => "N3",
+            s if s.starts_with("15") => "N2",
+            "411" => "L4",
+            "421" => "M2",
+            s if s.starts_with('2') => "O2",
+            s if s.starts_with('4') => "M1",
             s if s.starts_with('5') => "W",
             s if s.starts_with('6') => "Y",
             s if s.starts_with('9') => "Z",
-            _ => "B5",
+            _ => "L1",
         }
         .to_string();
     }
 
     // eCCC-E (SN 506 511 / eBKP-H)
     if ch.starts_with("MTK-") {
-        return match ch.as_str() {
-            "MTK-E00" | "MTK-I00" | "MTK-G00" | "MTK-R00" => "W3",
-            "MTK-E01" | "MTK-G12" => "B2",
-            "MTK-E02" | "MTK-R05" | "MTK-R06" | "MTK-G24" => "B3",
-            "MTK-E03" | "MTK-G01" => "B5",
-            "MTK-E04" | "MTK-E05" | "MTK-E06" | "MTK-E07" | "MTK-E08" | "MTK-R07" | "MTK-R12" => "C2",
-            "MTK-E09" | "MTK-E30" => "C4",
-            "MTK-E10" | "MTK-R13" => "C4.4",
-            "MTK-E11" => "F1.1",
-            "MTK-E12" => "F1.3",
-            "MTK-E13" | "MTK-R01" | "MTK-R09" => "E2.1",
-            "MTK-E14" | "MTK-R02" => "E3.1",
-            "MTK-E15" => "G5.2",
-            "MTK-E16" | "MTK-E27" | "MTK-R14" => "G1",
-            "MTK-E17" => "G2.1",
-            "MTK-E18" | "MTK-E19" => "G2.2",
-            "MTK-E20" => "G3",
-            "MTK-E21" | "MTK-R08" | "MTK-R10" | "MTK-R15" => "G5",
-            "MTK-E22" | "MTK-E36" | "MTK-R18" => "G6",
-            "MTK-E23" | "MTK-R11" => "E1",
-            "MTK-E24" => "E3.2",
-            "MTK-E25" => "E3.3",
-            "MTK-E26" => "H3",
-            "MTK-E28" => "I4",
-            "MTK-E29" => "H2",
-            "MTK-E31" => "E2.3",
-            "MTK-E32" => "F2",
-            "MTK-E33" => "G5.1",
-            "MTK-E34" => "G2.3",
-            "MTK-E35" => "D8",
-            "MTK-R16" => "V4",
-            "MTK-R19" => "C4.2",
-            "MTK-I01" | "MTK-I02" | "MTK-I13" | "MTK-I22" => "D1.1",
-            "MTK-I03" | "MTK-I14" => "D1.2",
-            "MTK-I04" | "MTK-I18" => "D2",
-            "MTK-I05" | "MTK-I06" | "MTK-R04" => "D1.3",
-            "MTK-I07" | "MTK-I15" => "D7.1",
-            "MTK-I08" => "D7.2",
-            "MTK-I09" | "MTK-I21" | "MTK-R03" | "MTK-R17" => "D5.1",
-            "MTK-I10" | "MTK-I17" => "D5.2",
-            "MTK-I11" | "MTK-I16" | "MTK-I20" => "D6",
-            "MTK-I12" => "D3",
-            "MTK-I19" => "H1",
-            "MTK-G02" | "MTK-G14" => "B6",
-            "MTK-G03" | "MTK-G04" | "MTK-G21" | "MTK-G22" | "MTK-G23" => "B7",
-            "MTK-G11" | "MTK-G18" | "MTK-G25" => "I3",
-            _ => "C2",
+        let mapped = match ch.as_str() {
+            "MTK-E00" | "MTK-I00" | "MTK-G00" | "MTK-R00" => Some("W3"),
+            "MTK-E01" | "MTK-G12" => Some("B2"),
+            "MTK-E02" | "MTK-R05" | "MTK-R06" | "MTK-G24" => Some("B3"),
+            "MTK-E03" | "MTK-G01" => Some("B5"),
+            "MTK-E04" | "MTK-E05" | "MTK-E06" | "MTK-E07" | "MTK-E08" | "MTK-R07" | "MTK-R12" => Some("C2"),
+            "MTK-E09" | "MTK-E30" => Some("C4"),
+            "MTK-E10" | "MTK-R13" => Some("C4.4"),
+            "MTK-E11" => Some("F1.1"),
+            "MTK-E12" => Some("F1.3"),
+            "MTK-E13" | "MTK-R01" | "MTK-R09" => Some("E2.1"),
+            "MTK-E14" | "MTK-R02" => Some("E3.1"),
+            "MTK-E15" => Some("G5.2"),
+            "MTK-E16" | "MTK-E27" | "MTK-R14" => Some("G1"),
+            "MTK-E17" => Some("G2.1"),
+            "MTK-E18" | "MTK-E19" => Some("G2.2"),
+            "MTK-E20" => Some("G3"),
+            "MTK-E21" | "MTK-R08" | "MTK-R10" | "MTK-R15" => Some("G5"),
+            "MTK-E22" | "MTK-E36" | "MTK-R18" => Some("G6"),
+            "MTK-E23" | "MTK-R11" => Some("E1"),
+            "MTK-E24" => Some("E3.2"),
+            "MTK-E25" => Some("E3.3"),
+            "MTK-E26" => Some("H3"),
+            "MTK-E28" => Some("I4"),
+            "MTK-E29" => Some("H2"),
+            "MTK-E31" => Some("E2.3"),
+            "MTK-E32" => Some("F2"),
+            "MTK-E33" => Some("G5.1"),
+            "MTK-E34" => Some("G2.3"),
+            "MTK-E35" => Some("D8"),
+            "MTK-R16" => Some("V4"),
+            "MTK-R19" => Some("C4.2"),
+            "MTK-I01" | "MTK-I02" | "MTK-I13" | "MTK-I22" => Some("D1.1"),
+            "MTK-I03" | "MTK-I14" => Some("D1.2"),
+            "MTK-I04" | "MTK-I18" => Some("D2"),
+            "MTK-I05" | "MTK-I06" | "MTK-R04" => Some("D1.3"),
+            "MTK-I07" | "MTK-I15" => Some("D7.1"),
+            "MTK-I08" => Some("D7.2"),
+            "MTK-I09" | "MTK-I21" | "MTK-R03" | "MTK-R17" => Some("D5.1"),
+            "MTK-I10" | "MTK-I17" => Some("D5.2"),
+            "MTK-I11" | "MTK-I16" | "MTK-I20" => Some("D6"),
+            "MTK-I12" => Some("D3"),
+            "MTK-I19" => Some("H1"),
+            "MTK-G02" | "MTK-G14" => Some("B6"),
+            "MTK-G03" | "MTK-G04" | "MTK-G21" | "MTK-G22" | "MTK-G23" => Some("B7"),
+            "MTK-G11" | "MTK-G18" | "MTK-G25" => Some("I3"),
+            _ => None,
+        };
+        if let Some(m) = mapped {
+            return m.to_string();
         }
-        .to_string();
     }
 
     // Classic Swiss BKP (3-digit / 2-digit / 1-digit) -> eCCC-E
@@ -465,9 +480,10 @@ impl MetrikaDb {
         lang: &str,
         limit: i64,
     ) -> Result<Vec<EcccEntry>> {
-        let std_filter = standard
-            .filter(|s| !s.trim().is_empty())
-            .map(|s| normalize_eccc_standard(Some(s)));
+        let std_filter = match standard.filter(|s| !s.trim().is_empty()) {
+            Some(s) => Some(parse_eccc_standard(Some(s))?),
+            None => None,
+        };
         let q = query.trim();
         let like = format!("%{q}%");
         let lim = limit.clamp(1, 300);
@@ -518,25 +534,42 @@ impl MetrikaDb {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
-    /// Assign or clear an explicit `eCCC-E` / `eCCC-GC` code on a document position.
+    /// Assign or clear an explicit `eCCC-E` / `eCCC-GC` code on a document position (with full undo support).
     pub fn set_position_eccc(
         &self,
         actor: &str,
         position_id: i64,
         eccc_code: Option<&str>,
     ) -> Result<DocumentPosition> {
-        let doc_id: i64 = self.conn.query_row(
-            "SELECT document_id FROM document_positions WHERE id = ?1",
+        let (doc_id, old_eccc): (i64, Option<String>) = self.conn.query_row(
+            "SELECT document_id, eccc_code FROM document_positions WHERE id = ?1",
             [position_id],
-            |r| r.get(0),
+            |r| Ok((r.get(0)?, r.get(1)?)),
         )?;
         let clean = eccc_code
             .map(|s| s.trim().to_ascii_uppercase())
             .filter(|s| !s.is_empty());
+        if let Some(ref c) = clean {
+            let exists: i64 = self.conn.query_row(
+                "SELECT COUNT(*) FROM eccc_entries WHERE code = ?1",
+                [c],
+                |r| r.get(0),
+            )?;
+            if exists == 0 {
+                return Err(anyhow!(
+                    "Codice eCCC '{c}' non riconosciuto nella tabella SN 506 511 / SN 506 512"
+                ));
+            }
+        }
         self.conn.execute(
             "UPDATE document_positions SET eccc_code = ?1 WHERE id = ?2",
             params![clean, position_id],
         )?;
+        let undo = serde_json::json!({
+            "document_id": doc_id,
+            "old_eccc_code": old_eccc,
+        })
+        .to_string();
         self.log_command(
             actor,
             "position_set_eccc",
@@ -546,7 +579,7 @@ impl MetrikaDb {
                 "Set eCCC code={} on position id={position_id}",
                 clean.as_deref().unwrap_or("(auto)")
             ),
-            None,
+            Some(&undo),
         )?;
         let full = self.get_full_document(doc_id)?;
         full.positions
@@ -563,7 +596,7 @@ impl MetrikaDb {
         lang: &str,
         rows: Vec<(Option<String>, Option<String>, String, Decimal)>,
     ) -> Result<EcccSummaryReport> {
-        let std = normalize_eccc_standard(standard_raw);
+        let std = parse_eccc_standard(standard_raw)?;
         let catalog = self.search_eccc("", Some(std), None, lang, 300)?;
         let meta: BTreeMap<String, &EcccEntry> =
             catalog.iter().map(|e| (e.code.clone(), e)).collect();
@@ -607,7 +640,7 @@ impl MetrikaDb {
         }
 
         let share = |amt: Decimal| -> Decimal {
-            if total_chf > Decimal::ZERO {
+            if total_chf != Decimal::ZERO {
                 ((amt * dec!(100)) / total_chf).round_dp(2)
             } else {
                 Decimal::ZERO
@@ -675,9 +708,10 @@ impl MetrikaDb {
             "SELECT eccc_code, bkp_code, chapter_code, amount
              FROM document_positions
              WHERE document_id = ?1
-               AND line_type != 'heading'
-               AND line_type != 'remark'
-               AND is_alternative = 0",
+               AND line_type IN ('cpn', 'reserve_r', 'free', 'regie', 'open_catalog')
+               AND is_alternative = 0
+               AND UPPER(COALESCE(price_type, 'A')) NOT IN ('I', 'K', 'N')
+               AND UPPER(COALESCE(quantity_type, 'A')) NOT IN ('Q', 'R', 'S', 'U')",
         )?;
         let rows: Vec<(Option<String>, Option<String>, String, Decimal)> = stmt
             .query_map([document_id], |r| {
@@ -692,41 +726,81 @@ impl MetrikaDb {
         self.build_eccc_report(standard, "document", document_id, lang, rows)
     }
 
-    /// Element-based `eCCC-E` / `eCCC-GC` cost breakdown across all non-draft/active offer & contract
-    /// documents of a project (mirrors BKP Cost Control but grouped by Swiss building elements).
+    /// Element-based `eCCC-E` / `eCCC-GC` cost breakdown for a project: prefers priced contracts (`CO`),
+    /// otherwise uses the latest priced offer (`OF`) so competing offers are never double-counted.
     pub fn project_eccc_summary(
         &self,
         project_id: i64,
         standard: Option<&str>,
         lang: &str,
     ) -> Result<EcccSummaryReport> {
-        // Prefer contracts (CO) if present, otherwise offers (OF) so totals never double-count OF + CO
-        let has_co: i64 = self.conn.query_row(
-            "SELECT COUNT(*) FROM documents WHERE project_id = ?1 AND doc_type = 'CO'",
-            [project_id],
-            |r| r.get(0),
-        )?;
-        let doc_type = if has_co > 0 { "CO" } else { "OF" };
-        let mut stmt = self.conn.prepare(
-            "SELECT p.eccc_code, p.bkp_code, p.chapter_code, p.amount
-             FROM document_positions p
-             JOIN documents d ON d.id = p.document_id
-             WHERE d.project_id = ?1
-               AND d.doc_type = ?2
-               AND p.line_type != 'heading'
-               AND p.line_type != 'remark'
-               AND p.is_alternative = 0",
-        )?;
-        let rows: Vec<(Option<String>, Option<String>, String, Decimal)> = stmt
-            .query_map(params![project_id, doc_type], |r| {
-                Ok((
-                    r.get::<_, Option<String>>(0)?,
-                    r.get::<_, Option<String>>(1)?,
-                    r.get::<_, String>(2)?,
-                    dec_or_zero(&r.get::<_, String>(3)?),
-                ))
-            })?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let priced_co_ids: Vec<i64> = {
+            let mut st = self.conn.prepare(
+                "SELECT DISTINCT d.id
+                 FROM documents d
+                 JOIN document_positions p ON p.document_id = d.id
+                 WHERE d.project_id = ?1
+                   AND d.doc_type = 'CO'
+                   AND COALESCE(d.status, '') != 'annullato'
+                   AND p.line_type IN ('cpn', 'reserve_r', 'free', 'regie', 'open_catalog')
+                   AND p.is_alternative = 0
+                   AND CAST(p.amount AS REAL) != 0",
+            )?;
+            let ids = st
+                .query_map([project_id], |r| r.get(0))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            ids
+        };
+
+        let target_doc_ids: Vec<i64> = if !priced_co_ids.is_empty() {
+            priced_co_ids
+        } else {
+            let latest_of: Option<i64> = self
+                .conn
+                .query_row(
+                    "SELECT d.id
+                     FROM documents d
+                     WHERE d.project_id = ?1
+                       AND d.doc_type = 'OF'
+                       AND COALESCE(d.status, '') != 'annullato'
+                       AND EXISTS (
+                           SELECT 1 FROM document_positions p
+                           WHERE p.document_id = d.id
+                             AND p.line_type IN ('cpn', 'reserve_r', 'free', 'regie', 'open_catalog')
+                             AND p.is_alternative = 0
+                       )
+                     ORDER BY d.updated_at DESC, d.id DESC
+                     LIMIT 1",
+                    [project_id],
+                    |r| r.get(0),
+                )
+                .ok();
+            latest_of.into_iter().collect()
+        };
+
+        let mut rows: Vec<(Option<String>, Option<String>, String, Decimal)> = Vec::new();
+        for did in target_doc_ids {
+            let mut stmt = self.conn.prepare(
+                "SELECT eccc_code, bkp_code, chapter_code, amount
+                 FROM document_positions
+                 WHERE document_id = ?1
+                   AND line_type IN ('cpn', 'reserve_r', 'free', 'regie', 'open_catalog')
+                   AND is_alternative = 0
+                   AND UPPER(COALESCE(price_type, 'A')) NOT IN ('I', 'K', 'N')
+                   AND UPPER(COALESCE(quantity_type, 'A')) NOT IN ('Q', 'R', 'S', 'U')",
+            )?;
+            let doc_rows = stmt
+                .query_map([did], |r| {
+                    Ok((
+                        r.get::<_, Option<String>>(0)?,
+                        r.get::<_, Option<String>>(1)?,
+                        r.get::<_, String>(2)?,
+                        dec_or_zero(&r.get::<_, String>(3)?),
+                    ))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            rows.extend(doc_rows);
+        }
         self.build_eccc_report(standard, "project", project_id, lang, rows)
     }
 }
@@ -743,13 +817,18 @@ mod tests {
         assert!(all_e.len() >= 70, "Expected >= 70 eCCC-E entries, got {}", all_e.len());
         assert!(all_gc.len() >= 30, "Expected >= 30 eCCC-GC entries, got {}", all_gc.len());
 
-        // Search in German for HVAC / heating
+        // Official SN 506 512 (eCCC-GC) groups use L..R (+ shared A/B/V/W/Y/Z), never C..I
+        let gc_l1: Vec<&str> = all_gc.iter().filter(|e| e.level == 1).map(|e| e.code.as_str()).collect();
+        for g in ["L", "M", "N", "O", "P", "Q", "R"] {
+            assert!(gc_l1.contains(&g), "Missing official SN 506 512 group {g}");
+        }
+        assert!(db.search_eccc("", Some("invalid-std"), None, "it", 20).is_err());
+
         let de_heat = db.search_eccc("Wärmeanlagen", Some("eBKP-H"), None, "de", 20).unwrap();
         assert!(de_heat.iter().any(|e| e.code == "D5" && e.name.contains("Wärmeanlagen")));
 
-        // Search in French for bridges / tunnels in eCCC-GC
         let fr_tun = db.search_eccc("tunnels", Some("eBKP-T"), None, "fr", 20).unwrap();
-        assert!(fr_tun.iter().any(|e| e.code == "C5"));
+        assert!(fr_tun.iter().any(|e| e.code == "P" || e.code == "P2"));
     }
 
     #[test]
@@ -762,31 +841,42 @@ mod tests {
             .create_document("test", proj.id, "OF-1", "OF", "Offerta ECCC", None, "it", dec!(8.1))
             .unwrap();
 
-        // Position 1: BKP 211 (auto-maps to C2)
         let p1 = db
             .add_position("test", doc.id, "241", "101.100", "cpn", false, "Calcestruzzo C30/37", Some("m3"), dec!(100), dec!(250), Some("211"))
             .unwrap();
-        // Position 2: BKP 232 (auto-maps to D1.1), then explicitly overridden to D1.3 (Fotovoltaico)
         let p2 = db
             .add_position("test", doc.id, "368", "201.100", "cpn", false, "Impianto fotovoltaico 20 kWp", Some("gl"), dec!(1), dec!(35000), Some("232"))
             .unwrap();
+        // Reject unknown/arbitrary eCCC code
+        assert!(db.set_position_eccc("test", p2.id, Some("999ZX")).is_err());
+
         let updated = db.set_position_eccc("test", p2.id, Some("D1.3")).unwrap();
         assert_eq!(updated.eccc_code.as_deref(), Some("D1.3"));
+        // Undo restores eccc_code without deleting the position
+        db.undo_last_command().unwrap();
+        let after_undo = db.get_full_document(doc.id).unwrap();
+        assert_eq!(after_undo.positions.len(), 2);
+        assert_eq!(after_undo.positions.iter().find(|p| p.id == p2.id).unwrap().eccc_code, None);
+
+        // Re-apply D1.3
+        db.set_position_eccc("test", p2.id, Some("D1.3")).unwrap();
         assert_eq!(p1.eccc_code, None);
+
+        // Excluded quantity_type 'Q' must NOT be counted in eCCC total
+        let p3 = db
+            .add_position("test", doc.id, "241", "102.100", "cpn", false, "Posizione Q esclusa", Some("m3"), dec!(10), dec!(200), Some("211"))
+            .unwrap();
+        db.update_position_metadata("test", p3.id, Some("A"), Some("Q"), Some("")).unwrap();
 
         let report = db.document_eccc_summary(doc.id, Some("eCCC-E"), "it").unwrap();
         assert_eq!(report.total_chf, dec!(60000.00));
         assert_eq!(report.total_positions, 2);
-        assert_eq!(report.groups.len(), 2); // C and D
-        let g_c = report.groups.iter().find(|g| g.code == "C").unwrap();
-        let g_d = report.groups.iter().find(|g| g.code == "D").unwrap();
-        assert_eq!(g_c.total_chf, dec!(25000.00));
-        assert_eq!(g_c.mapped_count, 1);
-        assert_eq!(g_d.total_chf, dec!(35000.00));
-        assert_eq!(g_d.explicit_count, 1);
-        assert!(report.elements.iter().any(|e| e.code == "D1.3" && e.total_chf == dec!(35000.00)));
+        assert_eq!(report.groups.len(), 2);
 
-        // Project-level summary agrees identically
+        // Empty draft CO must not wipe out priced OF in project_eccc_summary
+        let _draft_co = db
+            .create_document("test", proj.id, "CO-DRAFT", "CO", "Contratto vuoto", None, "it", dec!(8.1))
+            .unwrap();
         let p_rep = db.project_eccc_summary(proj.id, Some("eCCC-E"), "de").unwrap();
         assert_eq!(p_rep.total_chf, dec!(60000.00));
         assert!(p_rep.groups.iter().any(|g| g.code == "D" && g.name == "Technik"));

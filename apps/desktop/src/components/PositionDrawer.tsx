@@ -131,7 +131,18 @@ export const PositionDrawer: React.FC<Props> = ({
 
   const saveDetails = async (jumpNext = false) => {
     if (!editable) return;
+    const cleanEccc = eccc.trim().toUpperCase();
+    if (cleanEccc && ecccOptions.length > 0 && !ecccOptions.some((o) => o.code.toUpperCase() === cleanEccc)) {
+      onNotify(tr('Codice eCCC "{0}" non valido — seleziona un codice dal catalogo eCCC-E / eCCC-GC.', cleanEccc), true);
+      return;
+    }
     try {
+      if ((cleanEccc || null) !== (position.eccc_code ?? null)) {
+        await invoke('set_position_eccc', {
+          positionId: position.id,
+          ecccCode: cleanEccc || null,
+        });
+      }
       await invoke('update_position', {
         positionId: position.id,
         quantity: qty,
@@ -146,12 +157,6 @@ export const PositionDrawer: React.FC<Props> = ({
         quantityType,
         remark: posRemark,
       });
-      if ((eccc.trim() || null) !== (position.eccc_code ?? null)) {
-        await invoke('set_position_eccc', {
-          positionId: position.id,
-          ecccCode: eccc.trim() || null,
-        });
-      }
       if (isAlt !== position.is_alternative) {
         await invoke('set_position_alternative', {
           positionId: position.id,

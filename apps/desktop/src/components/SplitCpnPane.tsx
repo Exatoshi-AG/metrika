@@ -286,21 +286,21 @@ export const SplitCpnPane: React.FC<Props> = ({
                     title={tr('Fattore regionale — 26 Cantoni CH, 16 Bundesländer DE, 20 Regioni IT')}
                   >
                     <option value="">{tr('Mediana base (1.00×)')}</option>
-                    <optgroup label="CH · 26 Cantoni (CHF)">
+                    <optgroup label={tr('CH · 26 Cantoni (CHF)')}>
                       {SWISS_26_CANTONS.map((c) => (
                         <option key={c.code} value={c.code}>
                           {c.code} {c.name} ({c.factor.toFixed(2)}×)
                         </option>
                       ))}
                     </optgroup>
-                    <optgroup label="DE · 16 Bundesländer (EUR)">
+                    <optgroup label={tr('DE · 16 Bundesländer (EUR)')}>
                       {DE_16_BUNDESLAENDER.map((c) => (
                         <option key={c.code} value={c.code}>
                           {c.code} {c.name} ({c.factor.toFixed(2)}×)
                         </option>
                       ))}
                     </optgroup>
-                    <optgroup label="IT · 20 Regioni (EUR)">
+                    <optgroup label={tr('IT · 20 Regioni (EUR)')}>
                       {IT_20_REGIONI.map((c) => (
                         <option key={c.code} value={c.code}>
                           {c.code} {c.name} ({c.factor.toFixed(2)}×)

@@ -474,10 +474,12 @@ export interface OpenCatalogItem {
   id: number;
   pack_id: number;
   pack_slug: string;
+  currency: string;
   mtk_code: string;
   trade_group: string;
   sub_group: string;
   bkp_code?: string | null;
+  eccc_code?: string | null;
   unit: string;
   title_it: string;
   title_de: string;
@@ -536,6 +538,7 @@ export interface OpenCatalogInsertResult {
   kalkulation_saved: boolean;
   chapter_code: string;
   computed_unit_price: string;
+  currency: string;
 }
 
 export interface StorePackListing {

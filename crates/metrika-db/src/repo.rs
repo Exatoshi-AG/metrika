@@ -195,15 +195,31 @@ impl MetrikaDb {
                     "Nothing to undo".into()
                 }
             }
+            "position_set_eccc" => {
+                if let Some(pid) = entity_id {
+                    let old_code = v.get("old_eccc_code").and_then(|x| x.as_str());
+                    self.conn.execute(
+                        "UPDATE document_positions SET eccc_code = ?1 WHERE id = ?2",
+                        params![old_code, pid],
+                    )?;
+                    format!(
+                        "Undone position_set_eccc (restored eccc_code={} on position id={pid})",
+                        old_code.unwrap_or("(auto)")
+                    )
+                } else {
+                    "Nothing to undo".into()
+                }
+            }
             "position_delete" => {
                 let doc_id = v["document_id"].as_i64().ok_or_else(|| anyhow!("missing document_id in undo payload"))?;
                 let ch_code = v["chapter_code"].as_str().unwrap_or("000");
                 let ch_id = self.ensure_document_chapter(doc_id, ch_code, 2026, None)?;
                 self.conn.execute(
                     "INSERT INTO document_positions
-                     (document_id, chapter_id, chapter_code, pos_number, line_type, is_reserve, is_alternative,
-                      description, unit, quantity, quantity_measured, unit_price, amount, vat_code, bkp_code, eccc_code, sort_order)
-                     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17)",
+                     (document_id, chapter_id, chapter_code, pos_number, line_type, is_reserve, is_alternative, variant_group,
+                      description, unit, quantity, quantity_measured, unit_price, amount, vat_code, bkp_code, eccc_code,
+                      ecodevis_code, price_type, quantity_type, quantity_contract, quantity_previous, remark, sort_order)
+                     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24)",
                     params![
                         doc_id,
                         ch_id,
@@ -212,6 +228,7 @@ impl MetrikaDb {
                         v["line_type"].as_str().unwrap_or("cpn"),
                         if v["is_reserve"].as_bool().unwrap_or(false) { 1 } else { 0 },
                         if v["is_alternative"].as_bool().unwrap_or(false) { 1 } else { 0 },
+                        v["variant_group"].as_str(),
                         v["description"].as_str().unwrap_or(""),
                         v["unit"].as_str(),
                         v["quantity"].as_str().unwrap_or("0.000"),
@@ -221,6 +238,12 @@ impl MetrikaDb {
                         v["vat_code"].as_str().unwrap_or("1"),
                         v["bkp_code"].as_str(),
                         v["eccc_code"].as_str(),
+                        v["ecodevis_code"].as_str(),
+                        v["price_type"].as_str().unwrap_or("A"),
+                        v["quantity_type"].as_str().unwrap_or("A"),
+                        v["quantity_contract"].as_str().unwrap_or("0.000"),
+                        v["quantity_previous"].as_str().unwrap_or("0.000"),
+                        v["remark"].as_str(),
                         v["sort_order"].as_i64().unwrap_or(9999),
                     ],
                 )?;
@@ -1064,47 +1087,57 @@ impl MetrikaDb {
     }
 
     pub fn delete_position(&self, actor: &str, position_id: i64) -> Result<DocumentTotals> {
-        let row: (i64, String, String, String, i64, i64, String, Option<String>, String, String, String, String, String, Option<String>, Option<String>, i64) =
-            self.conn.query_row(
-                "SELECT document_id, chapter_code, pos_number, line_type, is_reserve, is_alternative,
-                        description, unit, quantity, quantity_measured, unit_price, amount, vat_code, bkp_code, eccc_code, sort_order
-                 FROM document_positions WHERE id = ?1",
-                [position_id],
-                |r| {
-                    Ok((
-                        r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?,
-                        r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?,
-                        r.get(12)?, r.get(13)?, r.get(14)?, r.get(15)?,
-                    ))
-                },
-            )?;
-        let doc_id = row.0;
-        let undo = serde_json::json!({
-            "document_id": doc_id,
-            "chapter_code": row.1,
-            "pos_number": row.2,
-            "line_type": row.3,
-            "is_reserve": row.4 != 0,
-            "is_alternative": row.5 != 0,
-            "description": row.6,
-            "unit": row.7,
-            "quantity": row.8,
-            "quantity_measured": row.9,
-            "unit_price": row.10,
-            "amount": row.11,
-            "vat_code": row.12,
-            "bkp_code": row.13,
-            "eccc_code": row.14,
-            "sort_order": row.15
-        })
-        .to_string();
+        let undo_obj = self.conn.query_row(
+            "SELECT document_id, chapter_code, pos_number, line_type, is_reserve, is_alternative, variant_group,
+                    description, unit, quantity, quantity_measured, unit_price, amount, vat_code, bkp_code, eccc_code,
+                    ecodevis_code, price_type, quantity_type, quantity_contract, quantity_previous, remark, sort_order
+             FROM document_positions WHERE id = ?1",
+            [position_id],
+            |r| {
+                let doc_id: i64 = r.get(0)?;
+                let ch_code: String = r.get(1)?;
+                let pos_num: String = r.get(2)?;
+                Ok((
+                    doc_id,
+                    ch_code.clone(),
+                    pos_num.clone(),
+                    serde_json::json!({
+                        "document_id": doc_id,
+                        "chapter_code": ch_code,
+                        "pos_number": pos_num,
+                        "line_type": r.get::<_, String>(3)?,
+                        "is_reserve": r.get::<_, i64>(4)? != 0,
+                        "is_alternative": r.get::<_, i64>(5)? != 0,
+                        "variant_group": r.get::<_, Option<String>>(6)?,
+                        "description": r.get::<_, String>(7)?,
+                        "unit": r.get::<_, Option<String>>(8)?,
+                        "quantity": r.get::<_, String>(9)?,
+                        "quantity_measured": r.get::<_, String>(10)?,
+                        "unit_price": r.get::<_, String>(11)?,
+                        "amount": r.get::<_, String>(12)?,
+                        "vat_code": r.get::<_, String>(13)?,
+                        "bkp_code": r.get::<_, Option<String>>(14)?,
+                        "eccc_code": r.get::<_, Option<String>>(15)?,
+                        "ecodevis_code": r.get::<_, Option<String>>(16)?,
+                        "price_type": r.get::<_, String>(17)?,
+                        "quantity_type": r.get::<_, String>(18)?,
+                        "quantity_contract": r.get::<_, String>(19)?,
+                        "quantity_previous": r.get::<_, String>(20)?,
+                        "remark": r.get::<_, Option<String>>(21)?,
+                        "sort_order": r.get::<_, i64>(22)?,
+                    }),
+                ))
+            },
+        )?;
+        let (doc_id, ch_code, pos_num, undo_json) = undo_obj;
+        let undo = undo_json.to_string();
         self.conn.execute("DELETE FROM document_positions WHERE id = ?1", [position_id])?;
         self.log_command(
             actor,
             "position_delete",
             "document_position",
             Some(position_id),
-            &format!("Deleted {}.{} (id={position_id})", row.1, row.2),
+            &format!("Deleted {ch_code}.{pos_num} (id={position_id})"),
             Some(&undo),
         )?;
         self.recalculate_document(doc_id)

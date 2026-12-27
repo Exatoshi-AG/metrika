@@ -105,14 +105,13 @@ else
   exit 1
 fi
 
-echo "==> 1b. Verifying Mach-O CPU architecture ($ARCH) on ALL embedded binaries"
+echo "==> 1b. Verifying Mach-O CPU architecture ($ARCH) on ALL embedded binaries via lipo"
 EXPECT_ARCH="$ARCH"
 [ "$ARCH" = "aarch64" ] && EXPECT_ARCH="arm64"
 for bin in "$APP/Contents/MacOS/typst" "$APP/Contents/MacOS/metrika-mcp" "$APP/Contents/MacOS/metrika" "$APP/Contents/MacOS/metrika-desktop"; do
-  INFO="$(file "$bin")"
-  echo "    $INFO"
-  if ! echo "$INFO" | grep -q "$EXPECT_ARCH"; then
-    echo "ERROR: Architecture mismatch on $bin (expected $EXPECT_ARCH)!" >&2
+  echo "    $(file "$bin")"
+  if ! lipo -verify_arch "$EXPECT_ARCH" "$bin"; then
+    echo "ERROR: Architecture mismatch on $bin (expected Mach-O $EXPECT_ARCH)!" >&2
     exit 1
   fi
 done
@@ -172,7 +171,15 @@ if [ -n "$SIGN_ID" ]; then
   codesign --force --timestamp --sign "$SIGN_ID" "$DMG_OUT"
   if [ -n "$NOTARY_PROFILE" ]; then
     echo "==> 4c. Notarizing & stapling DMG via Apple notarytool ($NOTARY_PROFILE)"
-    xcrun notarytool submit "$DMG_OUT" --keychain-profile "$NOTARY_PROFILE" --wait
+    NOTARY_JSON="$(xcrun notarytool submit "$DMG_OUT" --keychain-profile "$NOTARY_PROFILE" --wait --output-format json)"
+    echo "$NOTARY_JSON"
+    NOTARY_STATUS="$(printf '%s' "$NOTARY_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status",""))')"
+    NOTARY_ID="$(printf '%s' "$NOTARY_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))')"
+    if [ "$NOTARY_STATUS" != "Accepted" ]; then
+      echo "ERROR: Apple notarization for DMG returned status='$NOTARY_STATUS' (id=$NOTARY_ID)" >&2
+      [ -n "$NOTARY_ID" ] && xcrun notarytool log "$NOTARY_ID" --keychain-profile "$NOTARY_PROFILE" >&2 || true
+      exit 1
+    fi
     xcrun stapler staple "$DMG_OUT"
     xcrun stapler validate "$DMG_OUT"
     spctl -a -t open --context context:primary-signature -v "$DMG_OUT"
@@ -190,7 +197,6 @@ find "$PKG_WORK/root" -name '._*' -delete 2>/dev/null || true
 cat > "$PKG_WORK/scripts/postinstall" <<'POSTEOF'
 #!/bin/sh
 set -e
-xattr -cr /Applications/Metrika.app 2>/dev/null || true
 if [ -d /usr/local/bin ] && [ -w /usr/local/bin ]; then
   ln -sf /Applications/Metrika.app/Contents/MacOS/metrika /usr/local/bin/metrika 2>/dev/null || true
 fi
@@ -237,8 +243,8 @@ pkgbuild \
   --install-location "/" \
   "$PKG_WORK/MetrikaApp.pkg"
 
-HOST_ARCH="arm64,x86_64"
-[ "$ARCH" = "x86_64" ] && HOST_ARCH="x86_64,arm64"
+HOST_ARCH="arm64"
+[ "$ARCH" = "x86_64" ] && HOST_ARCH="x86_64"
 
 cat > "$PKG_WORK/distribution.xml" <<XML
 <?xml version="1.0" encoding="utf-8"?>
@@ -273,14 +279,21 @@ productbuild "${PRODUCTBUILD_ARGS[@]}" "$PKG_OUT"
 
 if [ -n "$INSTALLER_ID" ] && [ -n "$NOTARY_PROFILE" ]; then
   echo "==> 5c. Notarizing & stapling .pkg via Apple notarytool ($NOTARY_PROFILE)"
-  xcrun notarytool submit "$PKG_OUT" --keychain-profile "$NOTARY_PROFILE" --wait
+  PKG_JSON="$(xcrun notarytool submit "$PKG_OUT" --keychain-profile "$NOTARY_PROFILE" --wait --output-format json)"
+  echo "$PKG_JSON"
+  PKG_STATUS="$(printf '%s' "$PKG_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status",""))')"
+  PKG_ID="$(printf '%s' "$PKG_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))')"
+  if [ "$PKG_STATUS" != "Accepted" ]; then
+    echo "ERROR: Apple notarization for PKG returned status='$PKG_STATUS' (id=$PKG_ID)" >&2
+    [ -n "$PKG_ID" ] && xcrun notarytool log "$PKG_ID" --keychain-profile "$NOTARY_PROFILE" >&2 || true
+    exit 1
+  fi
   xcrun stapler staple "$PKG_OUT"
   xcrun stapler validate "$PKG_OUT"
   spctl -a -vv -t install "$PKG_OUT"
 fi
 
 cp -f "$PKG_OUT" "$DESKTOP_PKG"
-xattr -cr "$PKG_OUT" "$DESKTOP_PKG" 2>/dev/null || true
 
 if [ "$INSTALL_LOCAL" -eq 1 ] && [ -z "${CI:-}" ]; then
   echo "==> 6. Installing Apple Silicon build directly into /Applications/Metrika.app"
@@ -296,5 +309,9 @@ else
   echo "==> 6. Skipping local /Applications overwrite (this Mac is Apple Silicon; built $ARCH installer cleanly)"
 fi
 
-echo "==> DONE (Public Release — $ARCH)!"
+if [ -n "$SIGN_ID" ] && [ -n "$INSTALLER_ID" ] && [ -n "$NOTARY_PROFILE" ]; then
+  echo "==> DONE (Signed & Apple-Notarized Public Release — $ARCH)!"
+else
+  echo "==> DONE (AD-HOC LOCAL BUILD — NOT SIGNED / NOT NOTARIZED — DO NOT DISTRIBUTE PUBLICLY — $ARCH)!"
+fi
 ls -lh "$DESKTOP_DMG" "$DESKTOP_PKG"
