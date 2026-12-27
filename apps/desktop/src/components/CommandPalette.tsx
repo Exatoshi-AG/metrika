@@ -10,7 +10,7 @@ import type {
 } from '../types';
 import { I18N, type Lang } from '../i18n';
 import { cleanHeadingLabel } from '../utils/crbFormat';
-import { SWISS_26_CANTONS } from '../utils/swissCantons';
+import { SWISS_26_CANTONS, DE_16_BUNDESLAENDER, IT_20_REGIONI } from '../utils/swissCantons';
 import { CrbDescription } from './CrbDescription';
 
 interface Props {
@@ -202,17 +202,33 @@ export const CommandPalette: React.FC<Props> = ({
           ) : (
             <select
               className="select mono"
-              style={{ width: 132, padding: '4px 6px', fontSize: 11.5 }}
+              style={{ width: 148, padding: '4px 6px', fontSize: 11.5 }}
               value={openCanton}
               onChange={(e) => setOpenCanton(e.target.value)}
-              aria-label={tr('Cantone svizzero')}
+              aria-label={tr('Fattore regionale — 26 Cantoni CH, 16 Bundesländer DE, 20 Regioni IT')}
             >
-              <option value="">CH (1.00×)</option>
-              {SWISS_26_CANTONS.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.code} ({c.factor.toFixed(2)}×)
-                </option>
-              ))}
+              <option value="">Base (1.00×)</option>
+              <optgroup label="CH · 26 Cantoni">
+                {SWISS_26_CANTONS.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} ({c.factor.toFixed(2)}×)
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="DE · 16 Bundesländer">
+                {DE_16_BUNDESLAENDER.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} ({c.factor.toFixed(2)}×)
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="IT · 20 Regioni">
+                {IT_20_REGIONI.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} ({c.factor.toFixed(2)}×)
+                  </option>
+                ))}
+              </optgroup>
             </select>
           )}
           <button className="btn-icon" onClick={onClose} aria-label={t.close}>

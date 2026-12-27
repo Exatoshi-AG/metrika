@@ -12,7 +12,7 @@ import type {
   OpenCatalogTradeGroup,
 } from '../types';
 import { reflowCrbText, getCrbLevel, displayPosNumber } from '../utils/crbFormat';
-import { SWISS_26_CANTONS } from '../utils/swissCantons';
+import { SWISS_26_CANTONS, DE_16_BUNDESLAENDER, IT_20_REGIONI } from '../utils/swissCantons';
 import { CrbDescription } from './CrbDescription';
 
 interface Props {
@@ -123,8 +123,9 @@ export const SplitCpnPane: React.FC<Props> = ({
         customUnitPrice: null,
       });
       await onInserted();
+      const cur = openPacks.find((p) => p.slug === item.pack_slug)?.currency || 'CHF';
       onNotify(
-        `+${item.mtk_code} (CHF ${res.computed_unit_price}/${item.unit}${res.kalkulation_saved ? ' · Kalkulation 4 elem. auto' : ''})`
+        `+${item.mtk_code} (${cur} ${res.computed_unit_price}/${item.unit}${res.kalkulation_saved ? ' · Kalkulation 4 elem. auto' : ''})`
       );
     } catch (e) {
       onNotify(String(e), true);
@@ -282,14 +283,30 @@ export const SplitCpnPane: React.FC<Props> = ({
                     style={{ flex: 1, fontSize: 11 }}
                     value={openRegion}
                     onChange={(e) => setOpenRegion(e.target.value)}
-                    title={tr('Fattore regionale — tutti i 26 cantoni svizzeri')}
+                    title={tr('Fattore regionale — 26 Cantoni CH, 16 Bundesländer DE, 20 Regioni IT')}
                   >
-                    <option value="">{tr('CH Mediana (1.00×)')}</option>
-                    {SWISS_26_CANTONS.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.code} {c.name} ({c.factor.toFixed(2)}×)
-                      </option>
-                    ))}
+                    <option value="">{tr('Mediana base (1.00×)')}</option>
+                    <optgroup label="CH · 26 Cantoni (CHF)">
+                      {SWISS_26_CANTONS.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.code} {c.name} ({c.factor.toFixed(2)}×)
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="DE · 16 Bundesländer (EUR)">
+                      {DE_16_BUNDESLAENDER.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.code} {c.name} ({c.factor.toFixed(2)}×)
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="IT · 20 Regioni (EUR)">
+                      {IT_20_REGIONI.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.code} {c.name} ({c.factor.toFixed(2)}×)
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
                   <select
                     className="select mono"
@@ -339,6 +356,7 @@ export const SplitCpnPane: React.FC<Props> = ({
                     ? parseFloat(it.price_max_chf)
                     : parseFloat(it.price_median_chf);
                 const dispPrice = (rawP * factor).toFixed(2);
+                const cur = openPacks.find((p) => p.slug === it.pack_slug)?.currency || 'CHF';
                 return (
                   <div
                     key={it.id}
@@ -352,7 +370,7 @@ export const SplitCpnPane: React.FC<Props> = ({
                         </span>
                         <span className="mono split-cpn-unit">{it.unit}</span>
                         <span className="mono" style={{ fontSize: 11, fontWeight: 700, marginLeft: 'auto' }}>
-                          CHF {dispPrice}
+                          {cur} {dispPrice}
                         </span>
                       </div>
                       <div style={{ fontSize: 11.8, fontWeight: 600, lineHeight: 1.3 }}>{title}</div>
