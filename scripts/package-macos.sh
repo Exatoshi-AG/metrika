@@ -110,7 +110,7 @@ EXPECT_ARCH="$ARCH"
 [ "$ARCH" = "aarch64" ] && EXPECT_ARCH="arm64"
 for bin in "$APP/Contents/MacOS/typst" "$APP/Contents/MacOS/metrika-mcp" "$APP/Contents/MacOS/metrika" "$APP/Contents/MacOS/metrika-desktop"; do
   echo "    $(file "$bin")"
-  if ! lipo -verify_arch "$EXPECT_ARCH" "$bin"; then
+  if ! lipo "$bin" -verify_arch "$EXPECT_ARCH"; then
     echo "ERROR: Architecture mismatch on $bin (expected Mach-O $EXPECT_ARCH)!" >&2
     exit 1
   fi
