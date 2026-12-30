@@ -128,7 +128,10 @@ jobs:
             bundle = @{
               externalBin = @('binaries/typst', 'binaries/metrika-mcp', 'binaries/metrika')
               windows = @{
-                signCommand = "pwsh -NoProfile -ExecutionPolicy Bypass -File `"$scriptPath`" `"%1`""
+                signCommand = @{
+                  cmd = 'pwsh'
+                  args = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $scriptPath, '%1')
+                }
               }
             }
           }
