@@ -165,7 +165,11 @@ hdiutil create \
   -imagekey zlib-level=9 \
   "$DMG_OUT"
 
-hdiutil verify "$DMG_OUT"
+for _try in 1 2 3; do
+  sleep 2
+  hdiutil verify "$DMG_OUT" && break
+  [ "$_try" -eq 3 ] && exit 1
+done
 if [ -n "$SIGN_ID" ]; then
   echo "==> 4b. Signing DMG with Developer ID"
   codesign --force --timestamp --sign "$SIGN_ID" "$DMG_OUT"

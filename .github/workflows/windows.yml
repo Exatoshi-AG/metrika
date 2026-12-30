@@ -90,40 +90,63 @@ jobs:
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
 
-      - name: Sign main desktop executable (metrika-desktop.exe)
+      - name: Configure Tauri signCommand for post-patch Azure Artifact Signing
         if: ${{ env.AZURE_SIGNING_READY == 'true' }}
-        uses: azure/artifact-signing-action@v2
-        with:
-          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
-          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
-          certificate-profile-name: ${{ secrets.AZURE_SIGNING_PROFILE }}
-          files-folder: ${{ github.workspace }}\apps\desktop\src-tauri\target\release
-          files-folder-filter: metrika-desktop.exe
-          file-digest: SHA256
-          timestamp-rfc3161: http://timestamp.acs.microsoft.com
-          timestamp-digest: SHA256
+        run: |
+          $scriptPath = (Join-Path (Resolve-Path apps/desktop).Path 'sign-windows.ps1')
+          @'
+          param([Parameter(Mandatory=$true)][string]$File)
+          $ErrorActionPreference = 'Stop'
+          $File = $File.Trim('"')
+          Write-Host "[sign-windows] Signing $File"
+          Import-Module ArtifactSigning -RequiredVersion 0.1.8 -ErrorAction Stop
+          Invoke-ArtifactSigning `
+            -Endpoint $env:AZURE_SIGNING_ENDPOINT `
+            -CodeSigningAccountName $env:AZURE_SIGNING_ACCOUNT `
+            -CertificateProfileName $env:AZURE_SIGNING_PROFILE `
+            -Files $File `
+            -FileDigest SHA256 `
+            -TimestampRfc3161 'http://timestamp.acs.microsoft.com' `
+            -TimestampDigest SHA256 `
+            -ExcludeEnvironmentCredential $false `
+            -ExcludeAzureCliCredential $false `
+            -ExcludeWorkloadIdentityCredential $true `
+            -ExcludeManagedIdentityCredential $true `
+            -ExcludeSharedTokenCacheCredential $true `
+            -ExcludeVisualStudioCredential $true `
+            -ExcludeVisualStudioCodeCredential $true `
+            -ExcludeAzurePowerShellCredential $true `
+            -ExcludeAzureDeveloperCliCredential $true `
+            -ExcludeInteractiveBrowserCredential $true
+          $sig = Get-AuthenticodeSignature $File
+          if ($sig.Status -ne 'Valid') {
+            throw "Authenticode signature check failed for $File : $($sig.Status)"
+          }
+          Write-Host "[sign-windows] Verified Valid: $File ($($sig.SignerCertificate.Subject))"
+          '@ | Set-Content -Path $scriptPath -Encoding utf8
+          $cfg = @{
+            bundle = @{
+              externalBin = @('binaries/typst', 'binaries/metrika-mcp', 'binaries/metrika')
+              windows = @{
+                signCommand = "pwsh -NoProfile -ExecutionPolicy Bypass -File `"$scriptPath`" `"%1`""
+              }
+            }
+          }
+          $cfg | ConvertTo-Json -Depth 5 | Set-Content apps/desktop/src-tauri/tauri.ci.conf.json -Encoding ascii
+          Get-Content apps/desktop/src-tauri/tauri.ci.conf.json
 
-      - name: Package NSIS and MSI installers
+      - name: Package and sign NSIS and MSI installers
         working-directory: apps/desktop
+        env:
+          AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          AZURE_SIGNING_PROFILE: ${{ secrets.AZURE_SIGNING_PROFILE }}
         run: |
           npx tauri bundle --bundles nsis,msi --config src-tauri/tauri.ci.conf.json
           if ($LASTEXITCODE) { exit 1 }
           New-Item -ItemType Directory -Force ../../out | Out-Null
           Copy-Item src-tauri/target/release/bundle/nsis/*.exe ../../out/
           Copy-Item src-tauri/target/release/bundle/msi/*.msi ../../out/
-
-      - name: Sign Windows NSIS & MSI installers via Azure Artifact Signing
-        if: ${{ env.AZURE_SIGNING_READY == 'true' }}
-        uses: azure/artifact-signing-action@v2
-        with:
-          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
-          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
-          certificate-profile-name: ${{ secrets.AZURE_SIGNING_PROFILE }}
-          files-folder: ${{ github.workspace }}\out
-          files-folder-filter: exe,msi
-          file-digest: SHA256
-          timestamp-rfc3161: http://timestamp.acs.microsoft.com
-          timestamp-digest: SHA256
 
       - name: Verify Authenticode signatures on NSIS & MSI installers
         if: ${{ env.AZURE_SIGNING_READY == 'true' }}
