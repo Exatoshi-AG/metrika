@@ -100,24 +100,26 @@ jobs:
           $File = $File.Trim('"')
           Write-Host "[sign-windows] Signing $File"
           Import-Module ArtifactSigning -RequiredVersion 0.1.8 -ErrorAction Stop
-          Invoke-ArtifactSigning `
-            -Endpoint $env:AZURE_SIGNING_ENDPOINT `
-            -CodeSigningAccountName $env:AZURE_SIGNING_ACCOUNT `
-            -CertificateProfileName $env:AZURE_SIGNING_PROFILE `
-            -Files $File `
-            -FileDigest SHA256 `
-            -TimestampRfc3161 'http://timestamp.acs.microsoft.com' `
-            -TimestampDigest SHA256 `
-            -ExcludeEnvironmentCredential $false `
-            -ExcludeAzureCliCredential $false `
-            -ExcludeWorkloadIdentityCredential $true `
-            -ExcludeManagedIdentityCredential $true `
-            -ExcludeSharedTokenCacheCredential $true `
-            -ExcludeVisualStudioCredential $true `
-            -ExcludeVisualStudioCodeCredential $true `
-            -ExcludeAzurePowerShellCredential $true `
-            -ExcludeAzureDeveloperCliCredential $true `
-            -ExcludeInteractiveBrowserCredential $true
+          $params = @{
+            Endpoint                            = $env:AZURE_SIGNING_ENDPOINT
+            CodeSigningAccountName              = $env:AZURE_SIGNING_ACCOUNT
+            CertificateProfileName              = $env:AZURE_SIGNING_PROFILE
+            Files                               = $File
+            FileDigest                          = 'SHA256'
+            TimestampRfc3161                    = 'http://timestamp.acs.microsoft.com'
+            TimestampDigest                     = 'SHA256'
+            ExcludeEnvironmentCredential        = $false
+            ExcludeAzureCliCredential           = $false
+            ExcludeWorkloadIdentityCredential   = $true
+            ExcludeManagedIdentityCredential    = $true
+            ExcludeSharedTokenCacheCredential   = $true
+            ExcludeVisualStudioCredential       = $true
+            ExcludeVisualStudioCodeCredential   = $true
+            ExcludeAzurePowerShellCredential    = $true
+            ExcludeAzureDeveloperCliCredential  = $true
+            ExcludeInteractiveBrowserCredential = $true
+          }
+          Invoke-ArtifactSigning @params
           $sig = Get-AuthenticodeSignature $File
           if ($sig.Status -ne 'Valid') {
             throw "Authenticode signature check failed for $File : $($sig.Status)"
